@@ -115,4 +115,4 @@ img,canvas,svg{
 
 
 /* Make the game viewport and fallback sky visible even before the first WebGL frame. */
-html,body{background:#8bb6c5!important}#game{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(180deg,#6f9caf 0%,#a9c4c5 48%,#526d4b 100%)}#game>canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:0}
+html,body{background:#8bb6c5!important}#game{position:fixed;inset:0;z-index:0;overflow:hidden;background:linear-gradient(180deg,#6f9caf 0%,#a9c4c5 48%,#526d4b 100%)}#game>canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;z-index:1}#overlay{z-index:2}#mobile{z-index:3}

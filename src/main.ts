@@ -201,6 +201,8 @@ function startGame(){
  renderer.domElement.focus?.();
 }
 (window as any).startMayuuBattle=startGame;
+window.addEventListener('mayuu-start-battle',startGame);
+if((window as any).__mayuuBattleRequested) startGame();
 const startButton=document.getElementById('startBtn') as HTMLButtonElement|null;
 if(startButton){
  startButton.type='button';

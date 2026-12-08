@@ -189,22 +189,43 @@ function startGame(){
  if(started)return;
  started=true;
  const startScreen=document.getElementById('start');
- if(startScreen){startScreen.style.display='none';startScreen.setAttribute('aria-hidden','true');}
+ if(startScreen){
+  startScreen.setAttribute('aria-hidden','true');
+  startScreen.style.pointerEvents='none';
+  startScreen.style.visibility='hidden';
+  startScreen.style.display='none';
+ }
+ renderer.domElement.style.pointerEvents='auto';
  say('ELIMINATE HOSTILES');
  updateCamera(1/60);
  renderer.domElement.focus?.();
 }
+(window as any).startMayuuBattle=startGame;
 const startButton=document.getElementById('startBtn') as HTMLButtonElement|null;
 if(startButton){
  startButton.type='button';
  startButton.disabled=false;
+ startButton.removeAttribute('disabled');
+ startButton.style.position='relative';
+ startButton.style.zIndex='10001';
  startButton.style.pointerEvents='auto';
- startButton.addEventListener('click',(event)=>{event.preventDefault();event.stopPropagation();startGame();},{capture:true});
- startButton.addEventListener('pointerup',(event)=>{if(event.pointerType!=='mouse'){event.preventDefault();startGame();}},{capture:true});
+ startButton.addEventListener('pointerdown',(event)=>{event.preventDefault();event.stopPropagation();startGame();},{capture:true});
+ startButton.addEventListener('click',(event)=>{event.preventDefault();event.stopImmediatePropagation();startGame();},{capture:true});
 }
-document.getElementById('start')?.addEventListener('click',(event)=>{
- if((event.target as HTMLElement).closest('#startBtn'))startGame();
-});
+document.addEventListener('pointerdown',(event)=>{
+ const target=event.target as HTMLElement|null;
+ if(target?.closest('#startBtn')){event.preventDefault();event.stopImmediatePropagation();startGame();}
+},true);
+document.addEventListener('click',(event)=>{
+ const target=event.target as HTMLElement|null;
+ if(target?.closest('#startBtn')){event.preventDefault();event.stopImmediatePropagation();startGame();}
+},true);
+document.addEventListener('keydown',(event)=>{
+ const startScreen=document.getElementById('start');
+ if(startScreen&&startScreen.style.display!=='none'&&(event.code==='Enter'||event.code==='Space')){
+  event.preventDefault();startGame();
+ }
+},true);
 let medKits=2;document.querySelectorAll<HTMLButtonElement>('.slot').forEach(slot=>slot.addEventListener('click',()=>{document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));slot.classList.add('active')}));
 function updateWorldHUD(){
  const compass=document.getElementById('compass');

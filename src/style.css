@@ -97,3 +97,18 @@
 
 /* Immediate visual dismissal when the independent start bridge receives a tap. */
 #start.start-hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}
+
+/* Game presentation: disable accidental text selection, copying and dragging. */
+html,body,#app,#game,#hud,#start,
+html *,body *,#app *,#game *,#hud *,#start *{
+  -webkit-user-select:none!important;
+  user-select:none!important;
+  -webkit-touch-callout:none!important;
+  -webkit-tap-highlight-color:transparent;
+}
+img,canvas,svg{
+  -webkit-user-drag:none!important;
+  user-drag:none!important;
+  user-select:none!important;
+  -webkit-user-select:none!important;
+}

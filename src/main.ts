@@ -300,3 +300,34 @@ function systemsLoop(now){requestAnimationFrame(systemsLoop);const dt=Math.min((
 requestAnimationFrame(systemsLoop);
 refreshAmmo();
 
+
+
+// Combat AI: enemies now fire from medium range and respect player armour.
+const armourReadout=document.createElement('div');
+armourReadout.className='armourReadout';
+armourReadout.textContent='ARMOR · 50';
+document.querySelector('.health')?.appendChild(armourReadout);
+const botFireTimers=new Map();
+function updateEnemyCombat(dt){
+ for(const bot of bots){
+  if(!bot.alive)continue;
+  const distance=bot.g.position.distanceTo(player.position);
+  if(distance>3.2&&distance<34){
+   const t=(botFireTimers.get(bot)||0)+dt;
+   if(t>1.65){
+    botFireTimers.set(bot,0);
+    if(Math.random()>.28){
+     const raw=5+Math.floor(Math.random()*4),absorbed=Math.min(armor,raw);
+     armor-=absorbed;hp=Math.max(0,hp-(raw-absorbed));
+     setText('hp',String(hp));document.getElementById('healthbar').style.width=hp+'%';
+     say('INCOMING FIRE');
+     if(hp<=0)endMatch(false);
+    }
+   }else botFireTimers.set(bot,t);
+  }else botFireTimers.set(bot,0);
+ }
+ armourReadout.textContent='ARMOR · '+armor;
+}
+const priorBattleSystems=updateBattleSystems;
+updateBattleSystems=function(dt){priorBattleSystems(dt);updateEnemyCombat(dt)};
+

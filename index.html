@@ -54,18 +54,4 @@ document.addEventListener('pointerup', function (event) {
   }
 }, true);
 </script>
-<script>
-(function(){
- var moduleScript=document.createElement('script');
- moduleScript.type='module';
- moduleScript.src='./src/main.ts';
- moduleScript.onerror=function(){
-  var n=document.getElementById('bootDiagnostic')||document.createElement('div');
-  n.id='bootDiagnostic';
-  n.textContent='3D MODULE FILE FAILED TO LOAD: '+moduleScript.src;
-  n.style.cssText='position:fixed;z-index:20000;left:8px;right:8px;bottom:8px;padding:10px;background:#6b1717;color:white;font:12px system-ui;border-radius:8px';
-  if(!n.isConnected)document.body.appendChild(n);
- };
- document.body.appendChild(moduleScript);
-})();
-</script></body></html>
+<script type="module" src="./src/main.ts" onerror="(function(){var n=document.getElementById('bootDiagnostic')||document.createElement('div');n.id='bootDiagnostic';n.textContent='3D MODULE FILE FAILED TO LOAD';n.style.cssText='position:fixed;z-index:20000;left:8px;right:8px;bottom:8px;padding:10px;background:#6b1717;color:white;font:12px system-ui;border-radius:8px';if(!n.isConnected)document.body.appendChild(n)})()"></script></body></html>

@@ -80,6 +80,12 @@ function createSoldier(teamColor:number, isPlayer=false){
 const player=createSoldier(0x3b5667,true);player.position.set(0,0,0);scene.add(player);
 const bots=[];
 
+for(let i=0;i<6;i++){
+ const g=createSoldier([0x704b36,0x4d5c42,0x51475e][i%3]);
+ g.position.set((Math.random()-.5)*55,0,(Math.random()-.5)*55);
+ if(g.position.length()<15)g.position.x+=24;
+ scene.add(g);bots.push({g,hp:100,attack:0,alive:true});
+}
 // Load a rigged humanoid soldier with real skeletal animation. Keep the custom mesh as a fallback.
 const soldierLoader=new GLTFLoader();
 const soldierMixers=[];
@@ -106,16 +112,34 @@ soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)
  for(const bot of bots)attach(bot.g,false);
 },undefined,(err)=>console.warn('Rigged soldier model unavailable; procedural soldier fallback active.',err));
 
-for(let i=0;i<6;i++){
- const g=createSoldier([0x704b36,0x4d5c42,0x51475e][i%3]);
- g.position.set((Math.random()-.5)*55,0,(Math.random()-.5)*55);
- if(g.position.length()<15)g.position.x+=24;
- scene.add(g);bots.push({g,hp:100,attack:0,alive:true});
-}
+
 let yaw=0,pitch=-.18,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
 function updateCamera(){const target=new THREE.Vector3(player.position.x,player.position.y+1.55,player.position.z);const dir=new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),Math.cos(yaw)*Math.cos(pitch));camera.position.copy(target).add(new THREE.Vector3(-dir.x*6,2.1,-dir.z*6));camera.lookAt(target.clone().add(dir.multiplyScalar(12)))}
 function movePlayer(dt){let f=(keys.KeyW||touchMove.forward?1:0)-(keys.KeyS||touchMove.back?1:0),s=(keys.KeyD||touchMove.right?1:0)-(keys.KeyA||touchMove.left?1:0);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const v=forward.multiplyScalar(f).add(right.multiplyScalar(s));if(v.lengthSq()){v.normalize().multiplyScalar(7*dt);player.position.add(v);player.rotation.y=Math.atan2(-v.x,-v.z)}player.position.x=THREE.MathUtils.clamp(player.position.x,-100,100);player.position.z=THREE.MathUtils.clamp(player.position.z,-100,100)}
-function shoot(){if(!started||hp<=0||reloading)return;if(ammo<=0){say('OUT OF AMMO — RELOAD');return}ammo--;document.querySelector('#ammo')!.textContent=String(ammo+' / '+reserve);const origin=camera.position.clone();const dir=new THREE.Vector3();camera.getWorldDirection(dir);ray.set(origin,dir);const targets=bots.filter(b=>b.alive).map(b=>b.g.children[0]);const hits=ray.intersectObjects(targets,false);if(hits.length&&hits[0].distance<65){const bot=bots.find(b=>b.g.children[0]===hits[0].object);if(bot){bot.hp-=50;bot.g.children[0].material=mat(0xc84b3b);if(bot.hp<=0){bot.alive=false;scene.remove(bot.g);kills++;document.querySelector('#kills')!.textContent=String(kills);document.querySelector('#alive')!.textContent=String(Math.max(1,bots.filter(b=>b.alive).length+1));say('TARGET ELIMINATED')}}}}
+function shoot(){
+ if(!started||hp<=0||reloading)return;
+ if(ammo<=0){say('OUT OF AMMO — RELOAD');return}
+ ammo--;
+ document.querySelector('#ammo')!.textContent=String(ammo+' / '+reserve);
+ const origin=camera.position.clone();
+ const dir=new THREE.Vector3();camera.getWorldDirection(dir);
+ ray.set(origin,dir);
+ const living=bots.filter(b=>b.alive);
+ const hits=ray.intersectObjects(living.map(b=>b.g),true);
+ if(hits.length&&hits[0].distance<65){
+  let node=hits[0].object;
+  const bot=living.find(b=>{let p=node;while(p){if(p===b.g)return true;p=p.parent}return false});
+  if(bot){
+   bot.hp-=50;
+   if(bot.hp<=0){
+    bot.alive=false;scene.remove(bot.g);kills++;
+    document.querySelector('#kills')!.textContent=String(kills);
+    document.querySelector('#alive')!.textContent=String(Math.max(1,bots.filter(b=>b.alive).length+1));
+    say('TARGET ELIMINATED');
+   }
+  }
+ }
+}
 function reload(){if(reloading||ammo===30||reserve<=0)return;reloading=true;say('RELOADING');setTimeout(()=>{let n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;document.querySelector('#ammo').textContent=ammo+' / '+reserve;say('')} ,1300)}
 function say(t:string){document.querySelector('#message')!.textContent=t}
 (document.querySelector('#fire') as HTMLButtonElement).onclick=shoot;(document.querySelector('#mobileFire') as HTMLButtonElement).onclick=shoot;(document.querySelector('#reload') as HTMLButtonElement).onclick=reload;

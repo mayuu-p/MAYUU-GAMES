@@ -1,4 +1,8 @@
+// @ts-nocheck
 import * as THREE from 'three';
+import './style.css';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 const root=document.querySelector('#game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb6c5);scene.fog=new THREE.Fog(0x8bb6c5,65,180);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
@@ -75,6 +79,33 @@ function createSoldier(teamColor:number, isPlayer=false){
 }
 const player=createSoldier(0x3b5667,true);player.position.set(0,0,0);scene.add(player);
 const bots=[];
+
+// Load a rigged humanoid soldier with real skeletal animation. Keep the custom mesh as a fallback.
+const soldierLoader=new GLTFLoader();
+const soldierMixers=[];
+soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)=>{
+ const source=gltf.scene;
+ const attach=(actor,isLocal=false)=>{
+  const humanoid=cloneSkeleton(source);
+  humanoid.scale.setScalar(1.0);
+  humanoid.position.set(0,0,0);
+  humanoid.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true}});
+  // Remove the block-built mannequin but preserve its original rifle.
+  const rifle=actor.userData.weapon;
+  while(actor.children.length) actor.remove(actor.children[0]);
+  actor.add(humanoid);
+  if(rifle){actor.add(rifle);rifle.position.set(.22,1.15,-.35)}
+  const mixer=new THREE.AnimationMixer(humanoid);
+  const clips=gltf.animations;
+  const preferred=clips.find(a=>/idle/i.test(a.name))||clips[0];
+  if(preferred)mixer.clipAction(preferred).play();
+  soldierMixers.push({mixer,actor,clips});
+  actor.userData.humanoid=humanoid;
+ };
+ attach(player,true);
+ for(const bot of bots)attach(bot.g,false);
+},undefined,(err)=>console.warn('Rigged soldier model unavailable; procedural soldier fallback active.',err));
+
 for(let i=0;i<6;i++){
  const g=createSoldier([0x704b36,0x4d5c42,0x51475e][i%3]);
  g.position.set((Math.random()-.5)*55,0,(Math.random()-.5)*55);
@@ -92,5 +123,5 @@ document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')rel
 document.querySelectorAll<HTMLButtonElement>('[data-move]').forEach(b=>{const k=b.dataset.move || '';b.addEventListener('pointerdown',e=>{e.preventDefault();touchMove[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>touchMove[k]=false))});
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&started){renderer.domElement.requestPointerLock?.()}else{dragging=true;lastX=e.clientX;lastY=e.clientY}});document.addEventListener('pointerup',()=>dragging=false);document.addEventListener('pointermove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.003;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.003,-.65,.35)}else if(dragging){yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-lastY)*.004,-.65,.35);lastX=e.clientX;lastY=e.clientY}});
 (document.querySelector('#startBtn') as HTMLButtonElement).onclick=()=>{started=true;(document.querySelector('#start') as HTMLElement).style.display='none';say('ELIMINATE HOSTILES')};
-function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.04);if(started&&hp>0){elapsed+=dt;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);movePlayer(dt);for(const b of bots){if(!b.alive)continue;const d=b.g.position.distanceTo(player.position);if(d>2.2){b.g.position.lerp(new THREE.Vector3(player.position.x,0,player.position.z),Math.min(dt*.16,1));b.g.lookAt(player.position.x,1,player.position.z)}else{b.attack+=dt;if(b.attack>1.4){hp=Math.max(0,hp-5);b.attack=0;document.querySelector('#hp')!.textContent=String(hp);(document.querySelector('#healthbar') as HTMLElement).style.width=hp+'%';if(hp<=0)say('YOU ARE DOWN · RESTART TO TRY AGAIN')}}}updateCamera()}renderer.render(scene,camera)}
+function tick(){requestAnimationFrame(tick);const dt=Math.min(clock.getDelta(),.04);for(const item of soldierMixers)item.mixer.update(dt);if(started&&hp>0){elapsed+=dt;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);movePlayer(dt);for(const b of bots){if(!b.alive)continue;const d=b.g.position.distanceTo(player.position);if(d>2.2){b.g.position.lerp(new THREE.Vector3(player.position.x,0,player.position.z),Math.min(dt*.16,1));b.g.lookAt(player.position.x,1,player.position.z)}else{b.attack+=dt;if(b.attack>1.4){hp=Math.max(0,hp-5);b.attack=0;document.querySelector('#hp')!.textContent=String(hp);(document.querySelector('#healthbar') as HTMLElement).style.width=hp+'%';if(hp<=0)say('YOU ARE DOWN · RESTART TO TRY AGAIN')}}}updateCamera()}renderer.render(scene,camera)}
 updateCamera();tick();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.5))});

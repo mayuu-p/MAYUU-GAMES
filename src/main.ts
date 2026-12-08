@@ -185,7 +185,26 @@ function say(t:string){document.querySelector('#message')!.textContent=t}
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')enhancedReload()});document.addEventListener('keyup',e=>keys[e.code]=false);
 const stick=document.getElementById('joystick');const knob=document.getElementById('stickKnob');let stickPointer:number|null=null;if(stick&&knob){const resetStick=()=>{touchMove.x=0;touchMove.y=0;knob.style.transform='translate(0px,0px)';stickPointer=null};stick.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);function moveStick(e:PointerEvent){const r=stick!.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,len=Math.hypot(dx,dy)||1,k=Math.min(1,lim/len),x=dx*k,y=dy*k;touchMove.x=x/lim;touchMove.y=-y/lim;knob!.style.transform=`translate(${x}px,${y}px)`}}const sprintBtn=document.getElementById('sprintBtn');sprintBtn?.addEventListener('pointerdown',e=>{e.preventDefault();touchMove.sprint=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>sprintBtn?.addEventListener(ev,()=>touchMove.sprint=false));const crouchBtn=document.getElementById('crouchBtn');crouchBtn?.addEventListener('click',()=>{player.userData.crouching=!player.userData.crouching;crouchBtn.textContent=player.userData.crouching?'STAND':'CROUCH'});
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&started){if(e.button===2)toggleAim();else renderer.domElement.requestPointerLock?.()}else{dragging=true;lastX=e.clientX;lastY=e.clientY}});document.addEventListener('mousedown',e=>{if(document.pointerLockElement===renderer.domElement&&e.button===0)enhancedShoot()});document.addEventListener('pointerup',()=>dragging=false);document.addEventListener('pointermove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.003;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.003,-.65,.35)}else if(dragging){yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-lastY)*.004,-.65,.35);lastX=e.clientX;lastY=e.clientY}});
-(document.querySelector('#startBtn') as HTMLButtonElement).onclick=()=>{started=true;(document.querySelector('#start') as HTMLElement).style.display='none';say('ELIMINATE HOSTILES')};
+function startGame(){
+ if(started)return;
+ started=true;
+ const startScreen=document.getElementById('start');
+ if(startScreen){startScreen.style.display='none';startScreen.setAttribute('aria-hidden','true');}
+ say('ELIMINATE HOSTILES');
+ updateCamera(1/60);
+ renderer.domElement.focus?.();
+}
+const startButton=document.getElementById('startBtn') as HTMLButtonElement|null;
+if(startButton){
+ startButton.type='button';
+ startButton.disabled=false;
+ startButton.style.pointerEvents='auto';
+ startButton.addEventListener('click',(event)=>{event.preventDefault();event.stopPropagation();startGame();},{capture:true});
+ startButton.addEventListener('pointerup',(event)=>{if(event.pointerType!=='mouse'){event.preventDefault();startGame();}},{capture:true});
+}
+document.getElementById('start')?.addEventListener('click',(event)=>{
+ if((event.target as HTMLElement).closest('#startBtn'))startGame();
+});
 let medKits=2;document.querySelectorAll<HTMLButtonElement>('.slot').forEach(slot=>slot.addEventListener('click',()=>{document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));slot.classList.add('active')}));
 function updateWorldHUD(){
  const compass=document.getElementById('compass');

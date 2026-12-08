@@ -94,3 +94,6 @@
 #start .startcard{position:relative;z-index:10001;pointer-events:auto}
 #startBtn{position:relative;z-index:10002;display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:168px;pointer-events:auto;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #start[aria-hidden="true"]{visibility:hidden;pointer-events:none}
+
+/* Immediate visual dismissal when the independent start bridge receives a tap. */
+#start.start-hidden{display:none!important;visibility:hidden!important;pointer-events:none!important}

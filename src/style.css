@@ -84,3 +84,6 @@
  .moveAction{padding:6px 8px}
  .mobile .fire{width:52px;height:52px}
 }
+
+/* Reliable start-screen interaction on desktop and touch devices */
+#start{pointer-events:auto;touch-action:manipulation}#start .startcard{pointer-events:auto;position:relative;z-index:1}#startBtn{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}#startBtn:disabled{opacity:1;cursor:pointer}

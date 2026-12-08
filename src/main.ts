@@ -218,7 +218,7 @@ function updateCamera(dt=1){
   desired.copy(target).addScaledVector(direction,safeDistance);
  }
  camera.position.lerp(desired,1-Math.exp(-14*dt));
- camera.lookAt(target.clone().add(lookDir.multiplyScalar(12)));
+ camera.lookAt(target.clone().add(lookDir.multiplyScalar(1.6)));
 }
 function movePlayer(dt){
  const forwardInput=THREE.MathUtils.clamp((keys.KeyW?1:0)-(keys.KeyS?1:0)+(touchMove.y||0),-1,1);

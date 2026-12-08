@@ -200,10 +200,10 @@ soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)
 },undefined,(err)=>console.warn('Rigged soldier model unavailable; procedural soldier fallback active.',err));
 
 
-let yaw=0,pitch=-.18,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
+let yaw=0,pitch=-.18,recoilKick=0,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
 function updateCamera(dt=1){
  const target=new THREE.Vector3(player.position.x,player.position.y+(player.userData.crouching?1.15:1.55),player.position.z);
- const lookDir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+ const viewPitch=THREE.MathUtils.clamp(pitch+recoilKick,-.65,.35);const lookDir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(viewPitch),Math.sin(viewPitch),-Math.cos(yaw)*Math.cos(viewPitch));
  const offset=new THREE.Vector3(-lookDir.x*4.6,1.65,-lookDir.z*4.6);
  const desired=target.clone().add(offset);
  const travel=desired.clone().sub(target),distance=travel.length();
@@ -211,7 +211,7 @@ function updateCamera(dt=1){
   const direction=travel.normalize(),cameraRay=new THREE.Ray(target,direction);
   let safeDistance=distance;
   const hitPoint=new THREE.Vector3();
-  for(const obstacle of obstacles){
+  for(const obstacle of nearbyObstacles){
    const hit=cameraRay.intersectBox(obstacle,hitPoint);
    if(hit){const hitDistance=target.distanceTo(hit);if(hitDistance>0.25)safeDistance=Math.min(safeDistance,Math.max(1.15,hitDistance-.32))}
   }
@@ -220,6 +220,7 @@ function updateCamera(dt=1){
  camera.position.lerp(desired,1-Math.exp(-14*dt));
  camera.lookAt(target.clone().add(lookDir.multiplyScalar(1.6)));
 }
+let nearbyObstacles:THREE.Box3[]=obstacles;let obstacleRefreshAt=0;function refreshNearbyObstacles(now:number){if(now<obstacleRefreshAt)return;obstacleRefreshAt=now+180;nearbyObstacles=obstacles.filter(box=>{const cx=(box.min.x+box.max.x)*.5,cz=(box.min.z+box.max.z)*.5;return Math.abs(cx-player.position.x)<13&&Math.abs(cz-player.position.z)<13})}
 function movePlayer(dt){
  const forwardInput=THREE.MathUtils.clamp((keys.KeyW?1:0)-(keys.KeyS?1:0)+(touchMove.y||0),-1,1);
  const sideInput=THREE.MathUtils.clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+(touchMove.x||0),-1,1);
@@ -234,7 +235,7 @@ function movePlayer(dt){
   const dx=direction.x*speed*dt,dz=direction.z*speed*dt;
   const blockedAt=(x,z)=>{
    const bounds=new THREE.Box3(new THREE.Vector3(x-.32,.05,z-.32),new THREE.Vector3(x+.32,1.9,z+.32));
-   return obstacles.some(obstacle=>obstacle.intersectsBox(bounds));
+   return nearbyObstacles.some(obstacle=>obstacle.intersectsBox(bounds));
   };
   const nextX=THREE.MathUtils.clamp(player.position.x+dx,-100,100);
   const nextZ=THREE.MathUtils.clamp(player.position.z+dz,-100,100);
@@ -338,7 +339,7 @@ function updateWorldHUD(){
   ctx.save();ctx.translate(px,py);ctx.rotate(yaw);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();
  }}
 }
-let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,1.25));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const moving=item.actor===player?player.userData.moving:false;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);movePlayer(dt);updateWorldHUD();for(const b of bots){if(!b.alive)continue;const d=b.g.position.distanceTo(player.position);if(d>2.2){const chase=new THREE.Vector3(player.position.x,0,player.position.z).sub(b.g.position).normalize();b.g.position.addScaledVector(chase,2.35*dt);b.g.rotation.y=Math.atan2(-chase.x,-chase.z)}else{b.g.rotation.y=Math.atan2(-(player.position.x-b.g.position.x),-(player.position.z-b.g.position.z));}}updateCamera(dt)}try{renderer.render(scene,camera)}catch(error){console.error('MAYUU GAMES render failure:',error);say('3D RENDER ERROR — RELOAD THE GAME');}}
+let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0,hudRefreshAt=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,.9));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const moving=item.actor===player?player.userData.moving:false;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;recoilKick*=Math.exp(-10*dt);refreshNearbyObstacles(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);for(const b of bots){if(!b.alive)continue;const d=b.g.position.distanceTo(player.position);if(d>2.2){const chase=new THREE.Vector3(player.position.x,0,player.position.z).sub(b.g.position).normalize();b.g.position.addScaledVector(chase,2.35*dt);b.g.rotation.y=Math.atan2(-chase.x,-chase.z)}else{b.g.rotation.y=Math.atan2(-(player.position.x-b.g.position.x),-(player.position.z-b.g.position.z));}}updateCamera(dt)}try{renderer.render(scene,camera)}catch(error){console.error('MAYUU GAMES render failure:',error);say('3D RENDER ERROR — RELOAD THE GAME');}}
 updateCamera();tick();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))});
 
 // ===== MAYUU GAMES: playable battle-royale systems =====
@@ -373,8 +374,8 @@ function enhancedShoot(){
   target.hp-=65;if(target.hp<=0){target.alive=false;const p=target.g.position.clone();scene.remove(target.g);createWreck(p.x,p.z);kills++;setText('kills',String(kills));setText('alive',String(bots.filter(b=>b.alive).length+1));createLoot(p.x+1,p.z,'SUPPLY');say('ENEMY ELIMINATED · LOOT DROPPED')}else say('MELEE HIT');
   return;
  }
- if(selectedWeapon==='PISTOL'){if(pistolAmmo<=0){say('PISTOL EMPTY · RELOAD');return}pistolAmmo--}
- else {if(ammo<=0){say('RIFLE EMPTY · RELOAD');return}ammo--}
+ if(selectedWeapon==='PISTOL'){if(pistolAmmo<=0){say('PISTOL EMPTY · RELOAD');return}pistolAmmo--;recoilKick=Math.min(.13,recoilKick+.014)}
+ else {if(ammo<=0){say('RIFLE EMPTY · RELOAD');return}ammo--;recoilKick=Math.min(.13,recoilKick+.022)}
  refreshAmmo();
  const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);ray.set(origin,dir);
  const living=bots.filter(b=>b.alive);const hits=ray.intersectObjects(living.map(b=>b.g),true);
@@ -386,8 +387,12 @@ function enhancedShoot(){
  }
  makeTracer(origin.clone().add(dir.clone().multiplyScalar(1.2)),end);
 }
-document.getElementById('fire').onclick=enhancedShoot;
-document.getElementById('mobileFire').onclick=enhancedShoot;
+const fireButtons=[document.getElementById('fire'),document.getElementById('mobileFire')].filter(Boolean) as HTMLElement[];
+let firingPointer=false,fireLoop:number|undefined,lastShotAt=0;
+function beginFiring(event:PointerEvent){event.preventDefault();if(firingPointer)return;firingPointer=true;const now=performance.now();if(now-lastShotAt>110){enhancedShoot();lastShotAt=now}fireLoop=window.setInterval(()=>{if(firingPointer&&performance.now()-lastShotAt>=125){enhancedShoot();lastShotAt=performance.now()}},30)}
+function stopFiring(){firingPointer=false;if(fireLoop!==undefined){clearInterval(fireLoop);fireLoop=undefined}}
+fireButtons.forEach(button=>{button.addEventListener('pointerdown',beginFiring);button.addEventListener('pointerup',stopFiring);button.addEventListener('pointercancel',stopFiring);button.addEventListener('pointerleave',stopFiring);button.addEventListener('contextmenu',e=>e.preventDefault())});
+window.addEventListener('blur',stopFiring);
 function enhancedReload(){
  if(reloading)return;
  if(selectedWeapon==='PISTOL'){if(pistolAmmo>=12||pistolReserve<=0)return;reloading=true;say('RELOADING PISTOL');setTimeout(()=>{const n=Math.min(12-pistolAmmo,pistolReserve);pistolAmmo+=n;pistolReserve-=n;reloading=false;refreshAmmo();say('PISTOL READY')},950);return}

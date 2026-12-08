@@ -116,8 +116,8 @@ const bots=[];
 
 for(let i=0;i<6;i++){
  const g=createSoldier([0x704b36,0x4d5c42,0x51475e][i%3]);
- g.position.set((Math.random()-.5)*55,0,(Math.random()-.5)*55);
- if(g.position.length()<15)g.position.x+=24;
+ const spawnAngle=Math.random()*Math.PI*2;const spawnRadius=42+Math.random()*24;g.position.set(Math.cos(spawnAngle)*spawnRadius,0,Math.sin(spawnAngle)*spawnRadius);
+ 
  scene.add(g);bots.push({g,hp:100,attack:0,alive:true});
 }
 // Load a rigged humanoid soldier with real skeletal animation. Keep the custom mesh as a fallback.
@@ -153,7 +153,7 @@ soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)
 
 
 let yaw=0,pitch=-.18,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
-function updateCamera(dt=1){const target=new THREE.Vector3(player.position.x,player.position.y+(player.userData.crouching?1.15:1.55),player.position.z);const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));const desired=target.clone().add(new THREE.Vector3(-dir.x*6,2.05,-dir.z*6));camera.position.lerp(desired,1-Math.exp(-12*dt));camera.lookAt(target.clone().add(dir.multiplyScalar(12)))}
+function updateCamera(dt=1){const target=new THREE.Vector3(player.position.x,player.position.y+(player.userData.crouching?1.15:1.55),player.position.z);const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));const desired=target.clone().add(new THREE.Vector3(-dir.x*4.6,1.65,-dir.z*4.6));camera.position.lerp(desired,1-Math.exp(-12*dt));camera.lookAt(target.clone().add(dir.multiplyScalar(12)))}
 function movePlayer(dt){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+(touchMove.y||0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+(touchMove.x||0);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const v=forward.multiplyScalar(f).add(right.multiplyScalar(s));const moving=v.lengthSq()>.002;if(moving){v.normalize();const speed=player.userData.crouching?2.2:(keys.ShiftLeft||touchMove.sprint?7.8:4.8);const step=v.multiplyScalar(speed*dt);const next=player.position.clone().add(step);const box=new THREE.Box3(new THREE.Vector3(next.x-.32,.05,next.z-.32),new THREE.Vector3(next.x+.32,1.9,next.z+.32));if(!obstacles.some(o=>o.intersectsBox(box)))player.position.copy(next);player.rotation.y=Math.atan2(-v.x,-v.z)}player.userData.moving=moving;player.userData.moveSpeed=moving?(keys.ShiftLeft||touchMove.sprint?10.5:6.6):0;player.position.x=THREE.MathUtils.clamp(player.position.x,-100,100);player.position.z=THREE.MathUtils.clamp(player.position.z,-100,100)}
 function shoot(){
  if(!started||hp<=0||reloading)return;
@@ -225,7 +225,7 @@ function updateWorldHUD(){
   ctx.save();ctx.translate(px,py);ctx.rotate(yaw);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();
  }}
 }
-let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,1.25));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.033);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const moving=item.actor===player?player.userData.moving:false;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);movePlayer(dt);updateWorldHUD();for(const b of bots){if(!b.alive)continue;const d=b.g.position.distanceTo(player.position);if(d>2.2){const chase=new THREE.Vector3(player.position.x,0,player.position.z).sub(b.g.position).normalize();b.g.position.addScaledVector(chase,2.35*dt);b.g.rotation.y=Math.atan2(-chase.x,-chase.z)}else{b.attack+=dt;if(b.attack>1.4){hp=Math.max(0,hp-5);b.attack=0;document.querySelector('#hp')!.textContent=String(hp);(document.querySelector('#healthbar') as HTMLElement).style.width=hp+'%';if(hp<=0)endMatch(false)}}}updateCamera(dt)}renderer.render(scene,camera)}
+let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,1.25));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.033);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const moving=item.actor===player?player.userData.moving:false;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);movePlayer(dt);updateWorldHUD();for(const b of bots){if(!b.alive)continue;const d=b.g.position.distanceTo(player.position);if(d>2.2){const chase=new THREE.Vector3(player.position.x,0,player.position.z).sub(b.g.position).normalize();b.g.position.addScaledVector(chase,2.35*dt);b.g.rotation.y=Math.atan2(-chase.x,-chase.z)}else{b.g.rotation.y=Math.atan2(-(player.position.x-b.g.position.x),-(player.position.z-b.g.position.z));}}updateCamera(dt)}renderer.render(scene,camera)}
 updateCamera();tick();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))});
 
 // ===== MAYUU GAMES: playable battle-royale systems =====
@@ -344,12 +344,12 @@ function updateEnemyCombat(dt){
  for(const bot of bots){
   if(!bot.alive)continue;
   const distance=bot.g.position.distanceTo(player.position);
-  if(distance>3.2&&distance<34){
+  if(distance>5&&distance<30&&elapsed>8){
    const t=(botFireTimers.get(bot)||0)+dt;
-   if(t>1.65){
+   if(t>2.8){
     botFireTimers.set(bot,0);
-    if(Math.random()>.28){
-     const raw=5+Math.floor(Math.random()*4),absorbed=Math.min(armor,raw);
+    if(Math.random()>.62){
+     const raw=3+Math.floor(Math.random()*3),absorbed=Math.min(armor,raw);
      armor-=absorbed;hp=Math.max(0,hp-(raw-absorbed));
      setText('hp',String(hp));document.getElementById('healthbar').style.width=hp+'%';
      say('INCOMING FIRE');

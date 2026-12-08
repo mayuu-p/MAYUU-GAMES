@@ -201,8 +201,50 @@ soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)
 
 
 let yaw=0,pitch=-.18,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
-function updateCamera(dt=1){const target=new THREE.Vector3(player.position.x,player.position.y+(player.userData.crouching?1.15:1.55),player.position.z);const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));const desired=target.clone().add(new THREE.Vector3(-dir.x*4.6,1.65,-dir.z*4.6));camera.position.lerp(desired,1-Math.exp(-12*dt));camera.lookAt(target.clone().add(dir.multiplyScalar(12)))}
-function movePlayer(dt){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+(touchMove.y||0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+(touchMove.x||0);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const v=forward.multiplyScalar(f).add(right.multiplyScalar(s));const moving=v.lengthSq()>.002;if(moving){v.normalize();const speed=player.userData.crouching?2.2:(keys.ShiftLeft||touchMove.sprint?7.8:4.8);const step=v.multiplyScalar(speed*dt);const next=player.position.clone().add(step);const box=new THREE.Box3(new THREE.Vector3(next.x-.32,.05,next.z-.32),new THREE.Vector3(next.x+.32,1.9,next.z+.32));if(!obstacles.some(o=>o.intersectsBox(box)))player.position.copy(next);player.rotation.y=Math.atan2(-v.x,-v.z)}player.userData.moving=moving;player.userData.moveSpeed=moving?(keys.ShiftLeft||touchMove.sprint?10.5:6.6):0;player.position.x=THREE.MathUtils.clamp(player.position.x,-100,100);player.position.z=THREE.MathUtils.clamp(player.position.z,-100,100)}
+function updateCamera(dt=1){
+ const target=new THREE.Vector3(player.position.x,player.position.y+(player.userData.crouching?1.15:1.55),player.position.z);
+ const lookDir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
+ const offset=new THREE.Vector3(-lookDir.x*4.6,1.65,-lookDir.z*4.6);
+ const desired=target.clone().add(offset);
+ const travel=desired.clone().sub(target),distance=travel.length();
+ if(distance>0){
+  const direction=travel.normalize(),cameraRay=new THREE.Ray(target,direction);
+  let safeDistance=distance;
+  const hitPoint=new THREE.Vector3();
+  for(const obstacle of obstacles){
+   const hit=cameraRay.intersectBox(obstacle,hitPoint);
+   if(hit){const hitDistance=target.distanceTo(hit);if(hitDistance>0.25)safeDistance=Math.min(safeDistance,Math.max(1.15,hitDistance-.32))}
+  }
+  desired.copy(target).addScaledVector(direction,safeDistance);
+ }
+ camera.position.lerp(desired,1-Math.exp(-14*dt));
+ camera.lookAt(target.clone().add(lookDir.multiplyScalar(12)));
+}
+function movePlayer(dt){
+ const forwardInput=THREE.MathUtils.clamp((keys.KeyW?1:0)-(keys.KeyS?1:0)+(touchMove.y||0),-1,1);
+ const sideInput=THREE.MathUtils.clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+(touchMove.x||0),-1,1);
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+ const direction=forward.multiplyScalar(forwardInput).add(right.multiplyScalar(sideInput));
+ const moving=direction.lengthSq()>.002;
+ if(moving){
+  direction.normalize();
+  const sprinting=!!(keys.ShiftLeft||touchMove.sprint);
+  const speed=player.userData.crouching?2.2:(sprinting?7.8:4.8);
+  const dx=direction.x*speed*dt,dz=direction.z*speed*dt;
+  const blockedAt=(x,z)=>{
+   const bounds=new THREE.Box3(new THREE.Vector3(x-.32,.05,z-.32),new THREE.Vector3(x+.32,1.9,z+.32));
+   return obstacles.some(obstacle=>obstacle.intersectsBox(bounds));
+  };
+  const nextX=THREE.MathUtils.clamp(player.position.x+dx,-100,100);
+  const nextZ=THREE.MathUtils.clamp(player.position.z+dz,-100,100);
+  if(!blockedAt(nextX,player.position.z))player.position.x=nextX;
+  if(!blockedAt(player.position.x,nextZ))player.position.z=nextZ;
+  player.rotation.y=Math.atan2(-direction.x,-direction.z);
+ }
+ player.userData.moving=moving;
+ player.userData.moveSpeed=moving?(keys.ShiftLeft||touchMove.sprint?10.5:6.6):0;
+}
 function shoot(){
  if(!started||hp<=0||reloading)return;
  if(ammo<=0){say('OUT OF AMMO — RELOAD');return}

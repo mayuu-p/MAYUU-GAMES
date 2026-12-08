@@ -17,13 +17,13 @@ function graphicsStatus(message,failed=false){
 window.addEventListener('error',event=>graphicsStatus('GAME ERROR · '+String(event.message||'UNKNOWN').slice(0,90),true));
 window.addEventListener('unhandledrejection',event=>graphicsStatus('GAME LOAD ERROR · '+String(event.reason?.message||event.reason||'UNKNOWN').slice(0,90),true));
 if(!root)throw new Error('Game canvas root #game was not found');
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb6c5);scene.fog=new THREE.Fog(0x8bb6c5,65,180);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb6c5);scene.fog=new THREE.Fog(0x8bb6c5,110,320);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
 const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default',stencil:false,depth:true,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x8bb6c5,1);renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:fixed;inset:0;width:100vw;height:100dvh;display:block;z-index:1;touch-action:none;background:transparent;pointer-events:auto;';renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);root.style.background='transparent';root.style.pointerEvents='none';graphicsStatus('3D GRAPHICS READY');renderer.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();say('GRAPHICS PAUSED — RELOADING SCENE');});renderer.domElement.addEventListener('webglcontextrestored',()=>{say('GRAPHICS RESTORED');renderer.setSize(innerWidth,innerHeight);});
 scene.add(new THREE.HemisphereLight(0xd9f4ff,0x34452e,2));const sun=new THREE.DirectionalLight(0xffe3ba,2.2);sun.position.set(-35,60,25);scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(0x526d4b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
-const grid=new THREE.GridHelper(220,44,0x6c8860,0x607c55);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.15;scene.add(grid);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),mat(0x526d4b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+const grid=new THREE.GridHelper(300,60,0x6c8860,0x607c55);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.15;scene.add(grid);
 const obstacles=[];function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);scene.add(m);obstacles.push(new THREE.Box3().setFromObject(m));return m}
 for(let i=0;i<22;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z)<18)continue;let w=4+Math.random()*7,h=2+Math.random()*5,d=4+Math.random()*7;box(x,h/2,z,w,h,d,[0x78847e,0x8a806d,0x65777b][i%3]);}
 const treePositions:{x:number;z:number;scale:number;turn:number}[]=[];
@@ -254,11 +254,11 @@ soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)
 },undefined,(err)=>console.warn('Rigged soldier model unavailable; procedural soldier fallback active.',err));
 
 
-let yaw=0,pitch=-.18,recoilKick=0,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
+let yaw=0,pitch=-.34,recoilKick=0,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
 function updateCamera(dt=1){
  const target=new THREE.Vector3(player.position.x,player.position.y+(player.userData.crouching?1.15:1.55),player.position.z);
  const viewPitch=THREE.MathUtils.clamp(pitch+recoilKick,-.65,.35);const lookDir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(viewPitch),Math.sin(viewPitch),-Math.cos(yaw)*Math.cos(viewPitch));
- const offset=new THREE.Vector3(-lookDir.x*4.6,1.65,-lookDir.z*4.6);
+ const offset=new THREE.Vector3(-lookDir.x*4.8,1.9,-lookDir.z*4.8);
  const desired=target.clone().add(offset);
  const travel=desired.clone().sub(target),distance=travel.length();
  if(distance>0){
@@ -326,7 +326,7 @@ function shoot(){
 }
 function reload(){if(reloading||ammo===30||reserve<=0)return;reloading=true;say('RELOADING');setTimeout(()=>{let n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;document.querySelector('#ammo').textContent=ammo+' / '+reserve;say('')} ,1300)}
 function say(t:string){document.querySelector('#message')!.textContent=t}
-(document.querySelector('#fire') as HTMLButtonElement).onclick=shoot;(document.querySelector('#mobileFire') as HTMLButtonElement).onclick=shoot;(document.querySelector('#reload') as HTMLButtonElement).onclick=reload;
+(document.querySelector('#fire') as HTMLButtonElement).onclick=null;(document.querySelector('#mobileFire') as HTMLButtonElement).onclick=null;(document.querySelector('#reload') as HTMLButtonElement).onclick=reload;
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')enhancedReload()});document.addEventListener('keyup',e=>keys[e.code]=false);
 const stick=document.getElementById('joystick');const knob=document.getElementById('stickKnob');let stickPointer:number|null=null;if(stick&&knob){const resetStick=()=>{touchMove.x=0;touchMove.y=0;knob.style.transform='translate(0px,0px)';stickPointer=null};stick.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);function moveStick(e:PointerEvent){const r=stick!.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,len=Math.hypot(dx,dy)||1,k=Math.min(1,lim/len),x=dx*k,y=dy*k;touchMove.x=x/lim;touchMove.y=-y/lim;knob!.style.transform=`translate(${x}px,${y}px)`}}const sprintBtn=document.getElementById('sprintBtn');sprintBtn?.addEventListener('pointerdown',e=>{e.preventDefault();touchMove.sprint=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>sprintBtn?.addEventListener(ev,()=>touchMove.sprint=false));const crouchBtn=document.getElementById('crouchBtn');crouchBtn?.addEventListener('click',()=>{player.userData.crouching=!player.userData.crouching;crouchBtn.textContent=player.userData.crouching?'STAND':'CROUCH'});
 let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&started){if(e.button===2)toggleAim();else renderer.domElement.requestPointerLock?.()}else{dragging=true;lastX=e.clientX;lastY=e.clientY}});document.addEventListener('mousedown',e=>{if(document.pointerLockElement===renderer.domElement&&e.button===0)enhancedShoot()});document.addEventListener('pointerup',()=>dragging=false);document.addEventListener('pointermove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.003;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.003,-.65,.35)}else if(dragging){yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-lastY)*.004,-.65,.35);lastX=e.clientX;lastY=e.clientY}});
@@ -471,7 +471,7 @@ const fireButtons=[document.getElementById('fire'),document.getElementById('mobi
 let firingPointer=false,fireLoop:number|undefined,lastShotAt=0;
 function beginFiring(event:PointerEvent){event.preventDefault();if(firingPointer)return;firingPointer=true;const now=performance.now();if(now-lastShotAt>110){enhancedShoot();lastShotAt=now}fireLoop=window.setInterval(()=>{if(firingPointer&&performance.now()-lastShotAt>=125){enhancedShoot();lastShotAt=performance.now()}},30)}
 function stopFiring(){firingPointer=false;if(fireLoop!==undefined){clearInterval(fireLoop);fireLoop=undefined}}
-fireButtons.forEach(button=>{button.addEventListener('pointerdown',beginFiring);button.addEventListener('pointerup',stopFiring);button.addEventListener('pointercancel',stopFiring);button.addEventListener('pointerleave',stopFiring);button.addEventListener('contextmenu',e=>e.preventDefault())});
+fireButtons.forEach(button=>{button.onclick=null;button.addEventListener('pointerdown',beginFiring);button.addEventListener('pointerup',stopFiring);button.addEventListener('pointercancel',stopFiring);button.addEventListener('pointerleave',stopFiring);button.addEventListener('contextmenu',e=>e.preventDefault())});
 window.addEventListener('blur',stopFiring);
 function enhancedReload(){
  if(reloading)return;

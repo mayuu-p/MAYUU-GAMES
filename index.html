@@ -5,6 +5,8 @@
 <title>MAYUU GAMES — Battle Royale</title>
 <meta name="description" content="MAYUU GAMES — original browser-based 3D battle royale prototype.">
 
+<link rel="stylesheet" href="./src/style.css">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="game"></div>
@@ -15,4 +17,4 @@
 </div>
 <div class="mobile" id="mobile"><div class="pad"><button class="up" data-move="forward">▲</button><button class="left" data-move="left">◀</button><button class="down" data-move="back">▼</button><button class="right" data-move="right">▶</button></div><button class="fire" id="mobileFire">FIRE</button></div>
 <div class="start" id="start"><div class="startcard"><h1>MAYUU <span>GAMES</span></h1><p>LAST STAND<br>Enter a lightweight 3D survival arena. Eliminate hostile bots, manage ammunition and stay alive.</p><button class="btn" id="startBtn">ENTER BATTLE</button><p class="hint desktopHint">WASD to move · Mouse to look · Click / FIRE to shoot · R to reload</p><p class="hint">Mobile: use the direction pad and drag the screen to look around.</p><p class="hint">Original prototype — not affiliated with Garena Free Fire.</p></div></div>
-<script type="module" src="/src/main.ts"></script></body></html>
+<script type="module" src="./src/main.js"></script></body></html>

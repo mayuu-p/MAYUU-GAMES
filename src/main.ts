@@ -1,12 +1,11 @@
 // @ts-nocheck
 import * as THREE from 'three';
-import './style.css';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 const root=document.querySelector('#game');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb6c5);scene.fog=new THREE.Fog(0x8bb6c5,65,180);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
-const renderer=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'high-performance',stencil:false,depth:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.25));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.touchAction='none';renderer.domElement.style.display='block';renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xd9f4ff,0x34452e,2));const sun=new THREE.DirectionalLight(0xffe3ba,2.2);sun.position.set(-35,60,25);scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(0x526d4b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
@@ -136,7 +135,7 @@ soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)
   // Attach the rifle to the rig's right hand when the GLB exposes a hand bone.
   const hand=humanoid.getObjectByName('mixamorigRightHand')||humanoid.getObjectByName('RightHand')||humanoid.getObjectByName('rightHand');
   if(hand&&rifle){actor.remove(rifle);hand.add(rifle);rifle.position.set(.02,-.06,-.16);rifle.rotation.set(0,Math.PI,0);rifle.scale.setScalar(.72);}
-  if(rifle){actor.add(rifle);rifle.position.set(.22,1.15,-.35)}
+  else if(rifle){actor.add(rifle);rifle.position.set(.22,1.15,-.35)}
   const mixer=new THREE.AnimationMixer(humanoid);
   const clips=gltf.animations;
   const preferred=clips.find(a=>/idle/i.test(a.name))||clips[0];
@@ -151,7 +150,7 @@ soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)
 
 let yaw=0,pitch=-.18,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
 function updateCamera(dt=1){const target=new THREE.Vector3(player.position.x,player.position.y+(player.userData.crouching?1.15:1.55),player.position.z);const dir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));const desired=target.clone().add(new THREE.Vector3(-dir.x*6,2.05,-dir.z*6));camera.position.lerp(desired,1-Math.exp(-12*dt));camera.lookAt(target.clone().add(dir.multiplyScalar(12)))}
-function movePlayer(dt){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+(touchMove.y||0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+(touchMove.x||0);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const v=forward.multiplyScalar(f).add(right.multiplyScalar(s));const moving=v.lengthSq()>.002;if(moving){v.normalize();const speed=player.userData.crouching?2.8:(keys.ShiftLeft||touchMove.sprint?10.5:6.6);const step=v.multiplyScalar(speed*dt);const next=player.position.clone().add(step);const box=new THREE.Box3(new THREE.Vector3(next.x-.32,.05,next.z-.32),new THREE.Vector3(next.x+.32,1.9,next.z+.32));if(!obstacles.some(o=>o.intersectsBox(box)))player.position.copy(next);player.rotation.y=Math.atan2(-v.x,-v.z)}player.userData.moving=moving;player.userData.moveSpeed=moving?(keys.ShiftLeft||touchMove.sprint?10.5:6.6):0;player.position.x=THREE.MathUtils.clamp(player.position.x,-100,100);player.position.z=THREE.MathUtils.clamp(player.position.z,-100,100)}
+function movePlayer(dt){const f=(keys.KeyW?1:0)-(keys.KeyS?1:0)+(touchMove.y||0),s=(keys.KeyD?1:0)-(keys.KeyA?1:0)+(touchMove.x||0);const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));const v=forward.multiplyScalar(f).add(right.multiplyScalar(s));const moving=v.lengthSq()>.002;if(moving){v.normalize();const speed=player.userData.crouching?2.2:(keys.ShiftLeft||touchMove.sprint?7.8:4.8);const step=v.multiplyScalar(speed*dt);const next=player.position.clone().add(step);const box=new THREE.Box3(new THREE.Vector3(next.x-.32,.05,next.z-.32),new THREE.Vector3(next.x+.32,1.9,next.z+.32));if(!obstacles.some(o=>o.intersectsBox(box)))player.position.copy(next);player.rotation.y=Math.atan2(-v.x,-v.z)}player.userData.moving=moving;player.userData.moveSpeed=moving?(keys.ShiftLeft||touchMove.sprint?10.5:6.6):0;player.position.x=THREE.MathUtils.clamp(player.position.x,-100,100);player.position.z=THREE.MathUtils.clamp(player.position.z,-100,100)}
 function shoot(){
  if(!started||hp<=0||reloading)return;
  if(ammo<=0){say('OUT OF AMMO — RELOAD');return}

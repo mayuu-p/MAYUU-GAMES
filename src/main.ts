@@ -60,7 +60,7 @@ function fenceLine(x1,z1,x2,z2,segments=12){
   const post=new THREE.Mesh(new THREE.BoxGeometry(.13,1.25,.13),fenceMat);post.position.set(x,.62,z);detailGroup.add(post);
  }
  for(const y of [.38,.92]){
-  const rail=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(x2-x1,y===.38?0:0)/segments+0.02,.09,.09),fenceMat);
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(dx,dz)+0.02,.09,.09),fenceMat);
   rail.position.set((x1+x2)/2,y,(z1+z2)/2);rail.rotation.y=Math.atan2(x2-x1,z2-z1);detailGroup.add(rail);
  }
 }

@@ -23,12 +23,16 @@ function road(x,z,w,d){const r=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),ro
 road(0,0,8,190);road(-43,-18,6,90);road(43,22,6,90);
 function house(x,z,w=12,d=10,h=5){
  const g=new THREE.Group();g.position.set(x,0,z);mapGroup.add(g);
- const wall=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),concrete);wall.position.y=h/2;wall.castShadow=true;g.add(wall);
+ const addWall=(sx,sy,sz,px,py,pz)=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),concrete);wall.position.set(px,py,pz);wall.castShadow=true;wall.receiveShadow=true;g.add(wall);obstacles.push(new THREE.Box3().setFromObject(wall))};
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(w,.22,d),mat(0x827d70));floor.position.y=.02;g.add(floor);
+ addWall(w,h,.32,0,h/2,-d/2);addWall(.32,h,d,-w/2,h/2,0);addWall(.32,h,d,w/2,h/2,0);
+ const doorW=1.55;addWall((w-doorW)/2,h,.32,-(w+doorW)/4,h/2,d/2);addWall((w-doorW)/2,h,.32,(w+doorW)/4,h/2,d/2);
+ const lintel=new THREE.Mesh(new THREE.BoxGeometry(doorW,.65,.32),concrete);lintel.position.set(0,h-.325,d/2);g.add(lintel);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.45,d+1),roofMat);roof.position.y=h+.2;roof.castShadow=true;g.add(roof);
- for(const sx of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(.12,1.25,2),glassMat);win.position.set(sx*(w/2+.065),h*.62,0);g.add(win);const door=new THREE.Mesh(new THREE.BoxGeometry(1.2,2.3,.15),trimMat);door.position.set(0,1.15,d/2+.08);g.add(door)}
+ for(const sx of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(.08,1.25,2),glassMat);win.position.set(sx*(w/2+.02),h*.62,0);g.add(win)}
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.25,.12),trimMat);door.position.set(0,1.12,d/2+.17);g.add(door);
  const porch=new THREE.Mesh(new THREE.BoxGeometry(3,.2,1.8),trimMat);porch.position.set(0,1.2,d/2+1);g.add(porch);
  for(const sx of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,2.4,.16),concrete);post.position.set(sx*1.3,.1,d/2+1.7);g.add(post)}
- obstacles.push(new THREE.Box3().setFromObject(wall));
 }
 [[-22,-35,13,11,5],[-42,-50,15,12,6],[28,-42,12,10,5],[48,-30,14,12,6],[-30,36,15,12,5],[35,45,13,11,5],[5,-68,18,14,7]].forEach(a=>house(...a));
 const crateMat=mat(0x94703b), crateDark=mat(0x493a2b), lootItems=[];
@@ -43,7 +47,7 @@ function createLoot(x,z,type='SUPPLY'){
 [[-5,-8],[7,-22],[-27,-28],[24,10],[42,36],[-46,20],[8,54]].forEach((p,i)=>createLoot(p[0],p[1],i%2?'AMMO':'SUPPLY'));
 function createWreck(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.random()*6.28;scene.add(g);const body=new THREE.Mesh(new THREE.BoxGeometry(1.1,.45,1.7),mat(0x4c554b));body.position.y=.48;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat(0x9b7259));head.position.set(0,.72,-.72);g.add(head);for(const sx of [-.48,.48])for(const sz of [-.55,.55]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.65),mat(0x333b35));leg.position.set(sx,.2,sz);g.add(leg)}}
 createWreck(-14,-12);createWreck(32,8);
-const zoneRadius=72;const zoneRing=new THREE.Mesh(new THREE.TorusGeometry(zoneRadius,.22,8,128),new THREE.MeshBasicMaterial({color:0x36c9ff,transparent:true,opacity:.85}));zoneRing.rotation.x=Math.PI/2;zoneRing.position.y=.22;scene.add(zoneRing);
+let zoneRadius=72;const zoneRing=new THREE.Mesh(new THREE.TorusGeometry(zoneRadius,.22,8,128),new THREE.MeshBasicMaterial({color:0x36c9ff,transparent:true,opacity:.85}));zoneRing.rotation.x=Math.PI/2;zoneRing.position.y=.22;scene.add(zoneRing);
 
 // Detailed original soldier meshes: layered clothing, body proportions, hands and a rifle held in a two-hand ready pose.
 function createSoldier(teamColor:number, isPlayer=false){
@@ -191,3 +195,108 @@ function updateWorldHUD(){
 }
 let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,1.25));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.033);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const moving=item.actor===player?player.userData.moving:false;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);movePlayer(dt);updateWorldHUD();for(const b of bots){if(!b.alive)continue;const d=b.g.position.distanceTo(player.position);if(d>2.2){const chase=new THREE.Vector3(player.position.x,0,player.position.z).sub(b.g.position).normalize();b.g.position.addScaledVector(chase,2.35*dt);b.g.rotation.y=Math.atan2(-chase.x,-chase.z)}else{b.attack+=dt;if(b.attack>1.4){hp=Math.max(0,hp-5);b.attack=0;document.querySelector('#hp')!.textContent=String(hp);(document.querySelector('#healthbar') as HTMLElement).style.width=hp+'%';if(hp<=0)say('YOU ARE DOWN · RESTART TO TRY AGAIN')}}}updateCamera(dt)}renderer.render(scene,camera)}
 updateCamera();tick();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))});
+
+// ===== MAYUU GAMES: playable battle-royale systems =====
+let selectedWeapon='RIFLE';
+let pistolAmmo=12,pistolReserve=48,medKits=2,armor=50,glooCount=2;
+let aiming=false,safeZoneElapsed=0,zoneDamageClock=0,matchEnded=false;
+const glooWalls=[];
+const hudAmmo=document.getElementById('ammo');
+const ammoLine=document.querySelector('.ammoLine');
+const zoneLabel=document.getElementById('zoneNotice');
+const setText=(id,value)=>{const e=document.getElementById(id);if(e)e.textContent=value};
+function refreshAmmo(){const text=selectedWeapon==='PISTOL'?(pistolAmmo+' / '+pistolReserve):(ammo+' / '+reserve);hudAmmo.textContent=text;ammoLine.textContent=selectedWeapon+' · '+text;}
+function selectWeapon(which){
+ selectedWeapon=which;
+ document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));
+ const id=which==='RIFLE'?'slotRifle':which==='PISTOL'?'slotPistol':'slotMelee';
+ document.getElementById(id)?.classList.add('active');
+ refreshAmmo();say(which+' EQUIPPED');
+}
+document.getElementById('slotRifle')?.addEventListener('click',()=>selectWeapon('RIFLE'));
+document.getElementById('slotPistol')?.addEventListener('click',()=>selectWeapon('PISTOL'));
+document.getElementById('slotMelee')?.addEventListener('click',()=>selectWeapon('MELEE'));
+document.getElementById('slotMed')?.addEventListener('click',()=>{if(medKits>0&&hp<100){medKits--;hp=Math.min(100,hp+40);setText('hp',String(hp));document.getElementById('healthbar').style.width=hp+'%';say('MED KIT USED · '+medKits+' LEFT')}else say(medKits===0?'NO MED KITS':'HEALTH FULL')});
+const tracerMaterial=new THREE.LineBasicMaterial({color:0xffd98a,transparent:true,opacity:.9});
+function makeTracer(from,to){const geo=new THREE.BufferGeometry().setFromPoints([from,to]);const line=new THREE.Line(geo,tracerMaterial);scene.add(line);setTimeout(()=>{scene.remove(line);geo.dispose()},75)}
+function enhancedShoot(){
+ if(!started||hp<=0||reloading||matchEnded)return;
+ if(selectedWeapon==='MELEE'){
+  const targets=bots.filter(b=>b.alive&&b.g.position.distanceTo(player.position)<3.2);
+  if(!targets.length){say('NO TARGET IN MELEE RANGE');return}
+  const target=targets.sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0];
+  target.hp-=65;if(target.hp<=0){target.alive=false;const p=target.g.position.clone();scene.remove(target.g);createWreck(p.x,p.z);kills++;setText('kills',String(kills));setText('alive',String(bots.filter(b=>b.alive).length+1));createLoot(p.x+1,p.z,'SUPPLY');say('ENEMY ELIMINATED · LOOT DROPPED')}else say('MELEE HIT');
+  return;
+ }
+ if(selectedWeapon==='PISTOL'){if(pistolAmmo<=0){say('PISTOL EMPTY · RELOAD');return}pistolAmmo--}
+ else {if(ammo<=0){say('RIFLE EMPTY · RELOAD');return}ammo--}
+ refreshAmmo();
+ const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);ray.set(origin,dir);
+ const living=bots.filter(b=>b.alive);const hits=ray.intersectObjects(living.map(b=>b.g),true);
+ const end=origin.clone().add(dir.clone().multiplyScalar(75));
+ if(hits.length&&hits[0].distance<75){
+  end.copy(hits[0].point);let node=hits[0].object;
+  const bot=living.find(b=>{let p=node;while(p){if(p===b.g)return true;p=p.parent}return false});
+  if(bot){bot.hp-=selectedWeapon==='PISTOL'?34:45;if(bot.hp<=0){bot.alive=false;const p=bot.g.position.clone();scene.remove(bot.g);createWreck(p.x,p.z);createLoot(p.x+1,p.z,'AMMO');kills++;setText('kills',String(kills));setText('alive',String(bots.filter(b=>b.alive).length+1));say('ELIMINATION · SUPPLY DROPPED')}else say('HIT CONFIRMED')}
+ }
+ makeTracer(origin.clone().add(dir.clone().multiplyScalar(1.2)),end);
+}
+document.getElementById('fire').onclick=enhancedShoot;
+document.getElementById('mobileFire').onclick=enhancedShoot;
+function enhancedReload(){
+ if(reloading)return;
+ if(selectedWeapon==='PISTOL'){if(pistolAmmo>=12||pistolReserve<=0)return;reloading=true;say('RELOADING PISTOL');setTimeout(()=>{const n=Math.min(12-pistolAmmo,pistolReserve);pistolAmmo+=n;pistolReserve-=n;reloading=false;refreshAmmo();say('PISTOL READY')},950);return}
+ if(selectedWeapon==='MELEE'){say('MELEE READY');return}
+ if(ammo>=30||reserve<=0)return;reloading=true;say('RELOADING RIFLE');setTimeout(()=>{const n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;refreshAmmo();say('RIFLE READY')},1250);
+}
+document.getElementById('reload').onclick=enhancedReload;
+document.addEventListener('keydown',e=>{if(e.code==='Digit1')selectWeapon('RIFLE');if(e.code==='Digit2')selectWeapon('PISTOL');if(e.code==='Digit3')selectWeapon('MELEE');if(e.code==='KeyE')pickupNearby();if(e.code==='KeyG')deployGloo();if(e.code==='KeyQ')toggleAim()});
+function pickupNearby(){
+ const item=lootItems.filter(x=>!x.taken).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0];
+ if(!item||item.g.position.distanceTo(player.position)>3.4){say('MOVE CLOSER TO LOOT');return}
+ item.taken=true;scene.remove(item.g);
+ if(item.type==='AMMO'){reserve+=30;pistolReserve+=12;say('AMMO COLLECTED')}
+ else if(item.type==='MEDKIT'){medKits++;say('MED KIT COLLECTED · '+medKits)}
+ else if(item.type==='ARMOR'){armor=Math.min(100,armor+30);say('ARMOR +30 · '+armor)}
+ else if(item.type==='GLOO'){glooCount++;say('GLOO WALL +1 · '+glooCount)}
+ else {reserve+=18;medKits++;say('SUPPLY COLLECTED · AMMO + MEDKIT')}
+ refreshAmmo();
+}
+function deployGloo(){
+ if(!started||glooCount<=0){say('NO GLOO WALLS');return}
+ const forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw));
+ const pos=player.position.clone().addScaledVector(forward,3.2);
+ const group=new THREE.Group();group.position.set(pos.x,0,pos.z);group.rotation.y=player.rotation.y;
+ const wall=new THREE.Mesh(new THREE.BoxGeometry(4.6,2.7,.55),new THREE.MeshStandardMaterial({color:0x91d9ef,roughness:.28,metalness:.12,transparent:true,opacity:.86}));
+ wall.position.y=1.35;group.add(wall);
+ for(let i=0;i<5;i++){const rib=new THREE.Mesh(new THREE.BoxGeometry(.12,2.65,.62),new THREE.MeshStandardMaterial({color:0xd9f7ff,roughness:.3}));rib.position.set(-2+i,1.35,0);group.add(rib)}
+ scene.add(group);glooWalls.push(group);obstacles.push(new THREE.Box3().setFromObject(wall));glooCount--;say('GLOO WALL DEPLOYED · '+glooCount+' LEFT');
+}
+function toggleAim(){aiming=!aiming;camera.fov=aiming?43:68;camera.updateProjectionMatrix();say(aiming?'AIMING':'THIRD-PERSON VIEW')}
+const aimButton=document.createElement('button');aimButton.className='moveAction aimButton';aimButton.id='aimBtn';aimButton.textContent='AIM';document.querySelector('.touchRight')?.insertBefore(aimButton,document.getElementById('mobileFire'));aimButton.addEventListener('click',toggleAim);
+const interactButton=document.createElement('button');interactButton.className='moveAction interactButton';interactButton.id='interactBtn';interactButton.textContent='LOOT';document.querySelector('.touchRight')?.insertBefore(interactButton,aimButton);interactButton.addEventListener('click',pickupNearby);
+const glooButton=document.createElement('button');glooButton.className='moveAction glooButton';glooButton.id='glooBtn';glooButton.textContent='GLOO';document.querySelector('.touchRight')?.insertBefore(glooButton,interactButton);glooButton.addEventListener('click',deployGloo);
+function updateBattleSystems(dt){
+ if(!started||hp<=0||matchEnded)return;
+ safeZoneElapsed+=dt;
+ const shrinkStart=22,shrinkDuration=190;
+ if(safeZoneElapsed>shrinkStart){zoneRadius=Math.max(18,72-Math.min(54,(safeZoneElapsed-shrinkStart)/shrinkDuration*54));zoneRing.scale.setScalar(zoneRadius/72)}
+ const outside=player.position.length()>zoneRadius;
+ zoneLabel.textContent=outside?'⚠ OUTSIDE SAFE ZONE · RETURN':safeZoneElapsed>shrinkStart?'SAFE ZONE · SHRINKING':'SAFE ZONE · STABLE';
+ zoneLabel.classList.toggle('danger',outside);
+ if(outside){zoneDamageClock+=dt;if(zoneDamageClock>=1){zoneDamageClock=0;const damage=4;const absorbed=Math.min(armor,damage);armor-=absorbed;hp=Math.max(0,hp-(damage-absorbed));setText('hp',String(hp));document.getElementById('healthbar').style.width=hp+'%';if(hp<=0)endMatch(false)}}
+ const nearest=lootItems.filter(x=>!x.taken).reduce((best,x)=>{const d=x.g.position.distanceTo(player.position);return d<best.d?{item:x,d}:{item:best.item,d:best.d}},{item:null,d:Infinity});
+ interactButton.textContent=nearest.item&&nearest.d<3.4?'PICK UP':'LOOT';
+ setText('alive',String(bots.filter(b=>b.alive).length+1));
+ if(bots.every(b=>!b.alive))endMatch(true);
+}
+function endMatch(won){
+ if(matchEnded)return;matchEnded=true;started=false;
+ const panel=document.createElement('div');panel.className='endPanel';panel.innerHTML='<div class="endCard"><small>MAYUU GAMES · LAST STAND</small><h1>'+(won?'BOOYAH!':'ELIMINATED')+'</h1><p>'+(won?'All hostile players eliminated.':'You were eliminated in the arena.')+'</p><div class="endStats">KILLS <b>'+kills+'</b> · TIME <b>'+document.getElementById('time').textContent+'</b></div><button id="restartMatch">PLAY AGAIN</button></div>';document.body.appendChild(panel);
+ document.getElementById('restartMatch')?.addEventListener('click',()=>location.reload());
+}
+let systemsLast=performance.now();
+function systemsLoop(now){requestAnimationFrame(systemsLoop);const dt=Math.min((now-systemsLast)/1000,.05);systemsLast=now;updateBattleSystems(dt)}
+requestAnimationFrame(systemsLoop);
+refreshAmmo();
+

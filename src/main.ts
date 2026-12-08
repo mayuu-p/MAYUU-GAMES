@@ -30,7 +30,7 @@ function house(x,z,w=12,d=10,h=5){
  const lintel=new THREE.Mesh(new THREE.BoxGeometry(doorW,.65,.32),concrete);lintel.position.set(0,h-.325,d/2);g.add(lintel);
  const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.45,d+1),roofMat);roof.position.y=h+.2;roof.castShadow=true;g.add(roof);
  for(const sx of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(.08,1.25,2),glassMat);win.position.set(sx*(w/2+.02),h*.62,0);g.add(win)}
- const door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.25,.12),trimMat);door.position.set(0,1.12,d/2+.17);g.add(door);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.25,.12),trimMat);door.position.set(-.62,1.12,d/2+.17);door.rotation.y=.95;g.add(door);
  const porch=new THREE.Mesh(new THREE.BoxGeometry(3,.2,1.8),trimMat);porch.position.set(0,1.2,d/2+1);g.add(porch);
  for(const sx of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,2.4,.16),concrete);post.position.set(sx*1.3,.1,d/2+1.7);g.add(post)}
 }
@@ -190,8 +190,21 @@ let medKits=2;document.querySelectorAll<HTMLButtonElement>('.slot').forEach(slot
 function updateWorldHUD(){
  const compass=document.getElementById('compass');
  if(compass){const deg=((THREE.MathUtils.radToDeg(yaw)%360)+360)%360;const dirs=['N','NE','E','SE','S','SW','W','NW'];compass.textContent=dirs[Math.round(deg/45)%8]+'  ·  '+String(Math.round(deg)).padStart(3,'0')+'°'}
- const map=document.getElementById('minimapCanvas') as HTMLCanvasElement|null;
- if(map){const ctx=map.getContext('2d');if(ctx){const w=map.width,h=map.height;ctx.clearRect(0,0,w,h);ctx.fillStyle='#657d58';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#c6c1a6';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(w*.5,0);ctx.lineTo(w*.5,h);ctx.moveTo(0,h*.5);ctx.lineTo(w,h*.5);ctx.stroke();ctx.fillStyle='#b6a18a';for(const p of [[.27,.24],[.72,.3],[.32,.72],[.76,.72]])ctx.fillRect(w*p[0]-5,h*p[1]-4,10,8);ctx.strokeStyle='#42d7ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(w/2,h/2,Math.max(12,zoneRadius*1.05),0,Math.PI*2);ctx.stroke();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(w/2,h/2,4,0,Math.PI*2);ctx.fill();}}
+ const map=document.getElementById('minimapCanvas');
+ if(map){const ctx=map.getContext('2d');if(ctx){
+  const w=map.width,h=map.height,scale=1.55;
+  ctx.clearRect(0,0,w,h);ctx.fillStyle='#526b55';ctx.fillRect(0,0,w,h);
+  const px=w/2,py=h/2;
+  ctx.save();ctx.translate(px-player.position.x*scale,py-player.position.z*scale);
+  ctx.strokeStyle='#343d40';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(0,-115);ctx.lineTo(0,115);ctx.moveTo(-110,0);ctx.lineTo(110,0);ctx.stroke();
+  ctx.strokeStyle='#c2b99c';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,-115);ctx.lineTo(0,115);ctx.moveTo(-110,0);ctx.lineTo(110,0);ctx.stroke();
+  ctx.fillStyle='#b6a18a';for(const p of [[-22,-35],[-42,-50],[28,-42],[48,-30],[-30,36],[35,45],[5,-68]]){ctx.fillRect(p[0]*scale-7,p[1]*scale-6,14,12)}
+  ctx.fillStyle='#f0c36a';for(const item of lootItems){if(!item.taken){ctx.beginPath();ctx.arc(item.g.position.x*scale,item.g.position.z*scale,2.8,0,Math.PI*2);ctx.fill()}}
+  ctx.fillStyle='#ff655d';for(const b of bots){if(b.alive){ctx.beginPath();ctx.arc(b.g.position.x*scale,b.g.position.z*scale,3.4,0,Math.PI*2);ctx.fill()}}
+  ctx.strokeStyle='#4ad8ff';ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,0,zoneRadius*scale,0,Math.PI*2);ctx.stroke();
+  ctx.restore();
+  ctx.save();ctx.translate(px,py);ctx.rotate(yaw);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();
+ }}
 }
 let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,1.25));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.033);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const moving=item.actor===player?player.userData.moving:false;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);movePlayer(dt);updateWorldHUD();for(const b of bots){if(!b.alive)continue;const d=b.g.position.distanceTo(player.position);if(d>2.2){const chase=new THREE.Vector3(player.position.x,0,player.position.z).sub(b.g.position).normalize();b.g.position.addScaledVector(chase,2.35*dt);b.g.rotation.y=Math.atan2(-chase.x,-chase.z)}else{b.attack+=dt;if(b.attack>1.4){hp=Math.max(0,hp-5);b.attack=0;document.querySelector('#hp')!.textContent=String(hp);(document.querySelector('#healthbar') as HTMLElement).style.width=hp+'%';if(hp<=0)endMatch(false)}}}updateCamera(dt)}renderer.render(scene,camera)}
 updateCamera();tick();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.25))});

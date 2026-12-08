@@ -49,6 +49,40 @@ function house(x,z,w=12,d=10,h=5){
  for(const sx of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,2.4,.16),concrete);post.position.set(sx*1.3,.1,d/2+1.7);g.add(post)}
 }
 [[-22,-35,13,11,5],[-42,-50,15,12,6],[28,-42,12,10,5],[48,-30,14,12,6],[-30,36,15,12,5],[35,45,13,11,5],[5,-68,18,14,7]].forEach(a=>house(...a));
+
+// Expanded island scenery: fenced compounds, roadside lamps, rocks and a small water feature.
+const detailGroup=new THREE.Group();scene.add(detailGroup);
+const fenceMat=mat(0x756d5c), poleMat=mat(0x41494a), lampMat=new THREE.MeshStandardMaterial({color:0xffe7a8,emissive:0xffc76a,emissiveIntensity:1.25});
+function fenceLine(x1,z1,x2,z2,segments=12){
+ const dx=(x2-x1)/segments,dz=(z2-z1)/segments;
+ for(let i=0;i<=segments;i++){
+  const x=x1+dx*i,z=z1+dz*i;
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.13,1.25,.13),fenceMat);post.position.set(x,.62,z);detailGroup.add(post);
+ }
+ for(const y of [.38,.92]){
+  const rail=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(x2-x1,y===.38?0:0)/segments+0.02,.09,.09),fenceMat);
+  rail.position.set((x1+x2)/2,y,(z1+z2)/2);rail.rotation.y=Math.atan2(x2-x1,z2-z1);detailGroup.add(rail);
+ }
+}
+fenceLine(-54,-58,-27,-58,9);fenceLine(-54,-58,-54,-37,7);fenceLine(28,31,55,31,9);fenceLine(55,31,55,57,8);
+for(const [x,z] of [[-16,-18],[16,-55],[55,-4],[-57,40],[14,65],[-68,-8],[68,65]]){
+ const pole=new THREE.Group();pole.position.set(x,0,z);detailGroup.add(pole);
+ const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.09,.13,5.4,7),poleMat);shaft.position.y=2.7;pole.add(shaft);
+ const arm=new THREE.Mesh(new THREE.BoxGeometry(1.35,.09,.1),poleMat);arm.position.set(.55,5.25,0);pole.add(arm);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.17,8,8),lampMat);bulb.position.set(1.12,5.12,0);pole.add(bulb);
+ const glow=new THREE.PointLight(0xffd58b,.65,12);glow.position.copy(bulb.position);pole.add(glow);
+}
+const rockMat=mat(0x77796d),rockDark=mat(0x555f58);
+for(let i=0;i<95;i++){
+ const x=(Math.random()-.5)*190,z=(Math.random()-.5)*190;
+ if(Math.hypot(x,z)<14)continue;
+ const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*1.1,0),i%3?rockMat:rockDark);
+ rock.position.set(x,.15+Math.random()*.25,z);rock.scale.y=.45+Math.random()*.55;rock.rotation.set(Math.random(),Math.random()*6.28,Math.random());detailGroup.add(rock);
+}
+const pond=new THREE.Mesh(new THREE.CircleGeometry(10,48),new THREE.MeshStandardMaterial({color:0x397f91,roughness:.25,metalness:.12,transparent:true,opacity:.88}));
+pond.rotation.x=-Math.PI/2;pond.position.set(69,-.055,-65);detailGroup.add(pond);
+const shore=new THREE.Mesh(new THREE.RingGeometry(10,11.5,48),mat(0x8a866c));shore.rotation.x=-Math.PI/2;shore.position.set(69,-.045,-65);detailGroup.add(shore);
+
 const crateMat=mat(0x94703b), crateDark=mat(0x493a2b), lootItems=[];
 function createLoot(x,z,type='SUPPLY'){
  const g=new THREE.Group();g.position.set(x,.05,z);scene.add(g);

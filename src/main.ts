@@ -3,9 +3,23 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 const root=document.querySelector('#game');
+const bootStatus=document.createElement('div');
+bootStatus.id='graphicsStatus';
+bootStatus.textContent='INITIALIZING 3D GRAPHICS…';
+bootStatus.style.cssText='position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:9999;padding:10px 14px;border:1px solid #8de3ff66;border-radius:10px;background:#07131de8;color:#c9f5ff;font:700 11px system-ui;letter-spacing:.12em;pointer-events:none';
+document.body.appendChild(bootStatus);
+function graphicsStatus(message,failed=false){
+ bootStatus.textContent=message;
+ bootStatus.style.color=failed?'#ffb5ae':'#c9f5ff';
+ bootStatus.style.borderColor=failed?'#ff6b5f':'#8de3ff66';
+ if(!failed)setTimeout(()=>{if(bootStatus.isConnected)bootStatus.remove()},1800);
+}
+window.addEventListener('error',event=>graphicsStatus('GAME ERROR · '+String(event.message||'UNKNOWN').slice(0,90),true));
+window.addEventListener('unhandledrejection',event=>graphicsStatus('GAME LOAD ERROR · '+String(event.reason?.message||event.reason||'UNKNOWN').slice(0,90),true));
+if(!root)throw new Error('Game canvas root #game was not found');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb6c5);scene.fog=new THREE.Fog(0x8bb6c5,65,180);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
-const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default',stencil:false,depth:true,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x8bb6c5,1);renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#8bb6c5;';renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);renderer.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();say('GRAPHICS PAUSED — RELOADING SCENE');});renderer.domElement.addEventListener('webglcontextrestored',()=>{say('GRAPHICS RESTORED');renderer.setSize(innerWidth,innerHeight);});
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default',stencil:false,depth:true,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x8bb6c5,1);renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;background:#8bb6c5;';renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);graphicsStatus('3D GRAPHICS READY');renderer.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();say('GRAPHICS PAUSED — RELOADING SCENE');});renderer.domElement.addEventListener('webglcontextrestored',()=>{say('GRAPHICS RESTORED');renderer.setSize(innerWidth,innerHeight);});
 scene.add(new THREE.HemisphereLight(0xd9f4ff,0x34452e,2));const sun=new THREE.DirectionalLight(0xffe3ba,2.2);sun.position.set(-35,60,25);scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(0x526d4b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);

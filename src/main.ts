@@ -19,7 +19,7 @@ window.addEventListener('unhandledrejection',event=>graphicsStatus('GAME LOAD ER
 if(!root)throw new Error('Game canvas root #game was not found');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb6c5);scene.fog=new THREE.Fog(0x8bb6c5,110,320);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
-const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default',stencil:false,depth:true,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x8bb6c5,1);renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:fixed;inset:0;width:100vw;height:100dvh;display:block;z-index:1;touch-action:none;background:transparent;pointer-events:auto;';renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);root.style.background='transparent';root.style.pointerEvents='none';graphicsStatus('3D GRAPHICS READY');renderer.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();say('GRAPHICS PAUSED — RELOADING SCENE');});renderer.domElement.addEventListener('webglcontextrestored',()=>{say('GRAPHICS RESTORED');renderer.setSize(innerWidth,innerHeight);});
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default',stencil:false,depth:true,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x8bb6c5,1);renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;touch-action:none;background:transparent;pointer-events:auto;';renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);root.style.background='transparent';root.style.pointerEvents='none';(window as any).__mayuuGameBooted=true;graphicsStatus('3D ENGINE ONLINE');renderer.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();say('GRAPHICS PAUSED — RELOADING SCENE');});renderer.domElement.addEventListener('webglcontextrestored',()=>{say('GRAPHICS RESTORED');renderer.setSize(innerWidth,innerHeight);});
 scene.add(new THREE.HemisphereLight(0xd9f4ff,0x34452e,2));const sun=new THREE.DirectionalLight(0xffe3ba,2.2);sun.position.set(-35,60,25);scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),mat(0x526d4b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
@@ -254,11 +254,11 @@ soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)
 },undefined,(err)=>console.warn('Rigged soldier model unavailable; procedural soldier fallback active.',err));
 
 
-let yaw=0,pitch=-.34,recoilKick=0,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
+let yaw=0,pitch=-.48,recoilKick=0,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
 function updateCamera(dt=1){
  const target=new THREE.Vector3(player.position.x,player.position.y+(player.userData.crouching?1.15:1.55),player.position.z);
  const viewPitch=THREE.MathUtils.clamp(pitch+recoilKick,-.65,.35);const lookDir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(viewPitch),Math.sin(viewPitch),-Math.cos(yaw)*Math.cos(viewPitch));
- const offset=new THREE.Vector3(-lookDir.x*4.8,1.9,-lookDir.z*4.8);
+ const offset=new THREE.Vector3(-lookDir.x*5.2,1.65,-lookDir.z*5.2);
  const desired=target.clone().add(offset);
  const travel=desired.clone().sub(target),distance=travel.length();
  if(distance>0){
@@ -272,7 +272,7 @@ function updateCamera(dt=1){
   desired.copy(target).addScaledVector(direction,safeDistance);
  }
  camera.position.lerp(desired,1-Math.exp(-14*dt));
- camera.lookAt(target.clone().add(lookDir.multiplyScalar(1.2)).add(new THREE.Vector3(0,-.45,0)));
+ camera.lookAt(target.clone().add(lookDir.multiplyScalar(1.2)).add(new THREE.Vector3(0,-.7,0)));
 }
 let nearbyObstacles:THREE.Box3[]=obstacles;let obstacleRefreshAt=0;function refreshNearbyObstacles(now:number){if(now<obstacleRefreshAt)return;obstacleRefreshAt=now+180;nearbyObstacles=obstacles.filter(box=>{const cx=(box.min.x+box.max.x)*.5,cz=(box.min.z+box.max.z)*.5;return Math.abs(cx-player.position.x)<13&&Math.abs(cz-player.position.z)<13})}
 function movePlayer(dt){
@@ -419,7 +419,7 @@ let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCou
  b.g.userData.moving=Math.abs(dx)+Math.abs(dz)>.002;
  b.g.userData.moveSpeed=b.g.userData.moving?speed*3:0;
  b.g.rotation.y=Math.atan2(-(player.position.x-b.g.position.x),-(player.position.z-b.g.position.z));
-}updateCamera(dt)}try{renderer.render(scene,camera)}catch(error){console.error('MAYUU GAMES render failure:',error);graphicsStatus('3D RENDER ERROR · '+String(error?.message||error).slice(0,70),true);}}
+}updateCamera(dt)}try{renderer.render(scene,camera);if(!((window as any).__mayuuFirstFrame)){(window as any).__mayuuFirstFrame=true;graphicsStatus('3D WORLD RENDERED')} }catch(error){console.error('MAYUU GAMES render failure:',error);graphicsStatus('3D RENDER ERROR · '+String(error?.message||error).slice(0,70),true);}}
 updateCamera();tick();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,.9))});
 
 // ===== MAYUU GAMES: playable battle-royale systems =====

@@ -14,3 +14,73 @@
 .mobile .fire{pointer-events:auto;width:72px;height:72px;border-radius:50%;font-weight:900;font-size:12px}
 @media(max-width:800px),(pointer:coarse){.mobile{display:flex}.health{width:min(220px,45vw)}.bottom{padding-bottom:160px}.mobile{bottom:18px}.joystick{width:132px;height:132px}}
 @media(max-height:520px){.joystick{width:108px;height:108px}.stickKnob{width:44px;height:44px}.mobile{bottom:10px}.bottom{padding-bottom:125px}}
+
+
+/* MAYUU battle HUD polish */
+#overlay{z-index:2}
+#game{z-index:0}
+.brand{display:flex;flex-direction:column;gap:4px}
+.brand .minimap{order:2}
+.inventory{z-index:3;pointer-events:auto}
+.inventory .slot{cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
+.inventory .slot:active{transform:scale(.96)}
+.zoneNotice{z-index:3;transition:background .2s,color .2s}
+.zoneNotice.danger{background:#8d241fe8;color:#fff;box-shadow:0 0 22px #ff382d77}
+#message{z-index:3;pointer-events:none}
+.crosshair{z-index:2;pointer-events:none}
+.bottom{z-index:3}
+.health{box-shadow:0 8px 30px #0007}
+.actions .btn{cursor:pointer;min-width:82px}
+.start{z-index:10}
+.startcard{backdrop-filter:blur(18px)}
+.startcard .btn{cursor:pointer;box-shadow:0 8px 24px #0e789655}
+.mobile{z-index:6}
+.moveAction,.fire{cursor:pointer;user-select:none;-webkit-user-select:none}
+.touchRight{gap:8px}
+.aimButton{background:#1a5065d9}
+.interactButton{background:#88632ad9}
+.glooButton{background:#287d91d9}
+.endPanel{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:#020910dc;backdrop-filter:blur(12px);padding:20px}
+.endCard{width:min(420px,92vw);padding:30px;border:1px solid #9beaff55;border-radius:22px;background:linear-gradient(145deg,#102a38,#07131c);text-align:center;box-shadow:0 24px 90px #000b}
+.endCard small{letter-spacing:.2em;color:#8ceaff;font-weight:800}
+.endCard h1{font-size:clamp(38px,8vw,64px);margin:18px 0 8px;letter-spacing:.08em}
+.endCard p{color:#b9cbd4}
+.endStats{margin:22px 0;color:#8eaab8;font-size:12px;letter-spacing:.12em}
+.endStats b{color:#fff;font-size:18px}
+.endCard button{border:0;border-radius:12px;background:#087f9e;color:#fff;padding:14px 26px;font-weight:900;letter-spacing:.1em;cursor:pointer}
+@media(max-width:800px),(pointer:coarse){
+ #overlay{padding:10px}
+ .brand{font-size:10px;letter-spacing:.12em}
+ .brand small{font-size:8px}
+ .minimap{width:88px;height:88px;margin-top:5px}
+ .stats .panel{font-size:9px;padding:6px 7px}
+ .stat b{font-size:14px}
+ .inventory{top:112px;right:8px;width:128px;padding:7px}
+ .inventory b{font-size:9px}
+ .slot{min-height:34px;font-size:16px}
+ .slot small{font-size:8px}
+ .ammoLine{font-size:9px}
+ .compass{top:10px;font-size:10px}
+ .zoneNotice{top:52px}
+ .bottom{padding-bottom:155px}
+ .health{font-size:10px;width:160px}
+ .actions{display:none}
+ .mobile{inset:auto 10px 12px;align-items:end}
+ .touchLeft{align-items:end;gap:5px}
+ .joystick{width:118px;height:118px}
+ .stickKnob{width:48px;height:48px}
+ .touchRight{gap:6px}
+ .moveAction{padding:9px 10px;font-size:9px;border-radius:10px}
+ .mobile .fire{width:62px;height:62px;font-size:11px}
+}
+@media(max-height:520px){
+ .minimap{width:70px;height:70px}
+ .inventory{top:90px}
+ .mobile{bottom:5px}
+ .joystick{width:92px;height:92px}
+ .stickKnob{width:38px;height:38px}
+ .bottom{padding-bottom:108px}
+ .touchRight{gap:4px}
+ .moveAction{padding:6px 8px}
+ .mobile .fire{width:52px;height:52px}
+}

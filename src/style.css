@@ -87,3 +87,10 @@
 
 /* Reliable start-screen interaction on desktop and touch devices */
 #start{pointer-events:auto;touch-action:manipulation}#start .startcard{pointer-events:auto;position:relative;z-index:1}#startBtn{position:relative;z-index:2;pointer-events:auto;touch-action:manipulation;cursor:pointer;user-select:none;-webkit-user-select:none}#startBtn:disabled{opacity:1;cursor:pointer}
+
+
+/* Start overlay must always receive touch and mouse input above the game canvas/HUD. */
+#start{z-index:10000;pointer-events:auto;isolation:isolate;touch-action:manipulation}
+#start .startcard{position:relative;z-index:10001;pointer-events:auto}
+#startBtn{position:relative;z-index:10002;display:inline-flex;align-items:center;justify-content:center;min-height:48px;min-width:168px;pointer-events:auto;touch-action:manipulation;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#start[aria-hidden="true"]{visibility:hidden;pointer-events:none}

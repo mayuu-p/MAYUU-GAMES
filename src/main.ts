@@ -26,7 +26,22 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(220,220),mat(0x526d4b));grou
 const grid=new THREE.GridHelper(220,44,0x6c8860,0x607c55);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.15;scene.add(grid);
 const obstacles=[];function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);scene.add(m);obstacles.push(new THREE.Box3().setFromObject(m));return m}
 for(let i=0;i<22;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z)<18)continue;let w=4+Math.random()*7,h=2+Math.random()*5,d=4+Math.random()*7;box(x,h/2,z,w,h,d,[0x78847e,0x8a806d,0x65777b][i%3]);}
-for(let i=0;i<65;i++){let x=(Math.random()-.5)*190,z=(Math.random()-.5)*190;if(Math.hypot(x,z)<22)continue;const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.22,.35,2.4,5),mat(0x59432c));trunk.position.set(x,1.1,z);scene.add(trunk);const crown=new THREE.Mesh(new THREE.ConeGeometry(1.6,4,6),mat(0x315b3b));crown.position.set(x,3.5,z);scene.add(crown)}
+const treePositions:{x:number;z:number;scale:number;turn:number}[]=[];
+for(let i=0;i<65;i++){const x=(Math.random()-.5)*190,z=(Math.random()-.5)*190;if(Math.hypot(x,z)<22)continue;treePositions.push({x,z,scale:.78+Math.random()*.62,turn:Math.random()*Math.PI*2})}
+for(const [x,z] of [[-16,-12],[17,-19],[-19,-32],[20,-43],[-34,-22],[32,-30]])treePositions.push({x,z,scale:.9+Math.random()*.25,turn:Math.random()*Math.PI*2});
+const treeTrunkGeo=new THREE.CylinderGeometry(.22,.34,2.7,7),treeCrownGeo=new THREE.IcosahedronGeometry(1.75,1),treeTopGeo=new THREE.ConeGeometry(1.25,2.7,7);
+const treeTrunks=new THREE.InstancedMesh(treeTrunkGeo,mat(0x59432c),treePositions.length);
+const treeCrowns=new THREE.InstancedMesh(treeCrownGeo,mat(0x315b3b),treePositions.length);
+const treeTops=new THREE.InstancedMesh(treeTopGeo,mat(0x244a32),treePositions.length);
+const treeDummy=new THREE.Object3D();
+treePositions.forEach((p,i)=>{
+ treeDummy.position.set(p.x,1.35*p.scale,p.z);treeDummy.rotation.set(0,p.turn,0);treeDummy.scale.setScalar(p.scale);treeDummy.updateMatrix();treeTrunks.setMatrixAt(i,treeDummy.matrix);
+ treeDummy.position.set(p.x,3.05*p.scale,p.z);treeDummy.scale.set(p.scale*1.12,p.scale*1.18,p.scale*1.12);treeDummy.updateMatrix();treeCrowns.setMatrixAt(i,treeDummy.matrix);
+ treeDummy.position.set(p.x,4.25*p.scale,p.z);treeDummy.scale.setScalar(p.scale);treeDummy.updateMatrix();treeTops.setMatrixAt(i,treeDummy.matrix);
+ obstacles.push(new THREE.Box3(new THREE.Vector3(p.x-.42*p.scale,0,p.z-.42*p.scale),new THREE.Vector3(p.x+.42*p.scale,2.8*p.scale,p.z+.42*p.scale)));
+});
+treeTrunks.instanceMatrix.needsUpdate=true;treeCrowns.instanceMatrix.needsUpdate=true;treeTops.instanceMatrix.needsUpdate=true;
+scene.add(treeTrunks,treeCrowns,treeTops);
 // distant ridges
 for(let i=0;i<16;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(12+Math.random()*10,18+Math.random()*18,5),mat(0x637e7b));m.position.set((Math.random()-.5)*220,6,-90-Math.random()*30);scene.add(m)}
 
@@ -37,16 +52,47 @@ function road(x,z,w,d){const r=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),ro
 road(0,0,8,190);road(-43,-18,6,90);road(43,22,6,90);
 function house(x,z,w=12,d=10,h=5){
  const g=new THREE.Group();g.position.set(x,0,z);mapGroup.add(g);
- const addWall=(sx,sy,sz,px,py,pz)=>{const wall=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),concrete);wall.position.set(px,py,pz);wall.castShadow=true;wall.receiveShadow=true;g.add(wall);obstacles.push(new THREE.Box3().setFromObject(wall))};
- const floor=new THREE.Mesh(new THREE.BoxGeometry(w,.22,d),mat(0x827d70));floor.position.y=.02;g.add(floor);
+ const addWall=(sx,sy,sz,px,py,pz,material=concrete)=>{
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);wall.position.set(px,py,pz);wall.castShadow=true;wall.receiveShadow=true;g.add(wall);
+  if(material===concrete)obstacles.push(new THREE.Box3().setFromObject(wall));
+  return wall;
+ };
+ const trim=mat(0x51483b),frame=mat(0x353e40),glass=new THREE.MeshStandardMaterial({color:0x79aeb9,roughness:.18,metalness:.2,emissive:0x152c34});
+ const floor=new THREE.Mesh(new THREE.BoxGeometry(w,.22,d),mat(0x827d70));floor.position.y=.02;floor.receiveShadow=true;g.add(floor);
  addWall(w,h,.32,0,h/2,-d/2);addWall(.32,h,d,-w/2,h/2,0);addWall(.32,h,d,w/2,h/2,0);
- const doorW=1.55;addWall((w-doorW)/2,h,.32,-(w+doorW)/4,h/2,d/2);addWall((w-doorW)/2,h,.32,(w+doorW)/4,h/2,d/2);
- const lintel=new THREE.Mesh(new THREE.BoxGeometry(doorW,.65,.32),concrete);lintel.position.set(0,h-.325,d/2);g.add(lintel);
- const roof=new THREE.Mesh(new THREE.BoxGeometry(w+1,.45,d+1),roofMat);roof.position.y=h+.2;roof.castShadow=true;g.add(roof);
- for(const sx of [-1,1]){const win=new THREE.Mesh(new THREE.BoxGeometry(.08,1.25,2),glassMat);win.position.set(sx*(w/2+.02),h*.62,0);g.add(win)}
- const door=new THREE.Mesh(new THREE.BoxGeometry(1.35,2.25,.12),trimMat);door.position.set(-.62,1.12,d/2+.17);door.rotation.y=.95;g.add(door);
- const porch=new THREE.Mesh(new THREE.BoxGeometry(3,.2,1.8),trimMat);porch.position.set(0,1.2,d/2+1);g.add(porch);
- for(const sx of [-1,1]){const post=new THREE.Mesh(new THREE.BoxGeometry(.16,2.4,.16),concrete);post.position.set(sx*1.3,.1,d/2+1.7);g.add(post)}
+ const doorW=1.65,doorH=2.35;
+ addWall((w-doorW)/2,h,.32,-(w+doorW)/4,h/2,d/2);
+ addWall((w-doorW)/2,h,.32,(w+doorW)/4,h/2,d/2);
+ addWall(doorW,.5,.32,0,h-.25,d/2);
+ const door=new THREE.Mesh(new THREE.BoxGeometry(doorW-.12,doorH,.13),trim);door.position.set(0,doorH/2,d/2+.12);g.add(door);
+ const knob=new THREE.Mesh(new THREE.SphereGeometry(.055,8,8),mat(0xc5a76b));knob.position.set(.58,1.12,d/2+.21);g.add(knob);
+ // A pitched two-panel roof reads as a real roof silhouette instead of a flat slab.
+ const roofPanel=(side)=>{
+  const panel=new THREE.Mesh(new THREE.BoxGeometry(w+1,.22,d*.58),roofMat);
+  panel.position.set(0,h+.72,side*d*.235);panel.rotation.x=side*.34;panel.castShadow=true;g.add(panel);
+ };
+ roofPanel(-1);roofPanel(1);
+ const ridge=new THREE.Mesh(new THREE.BoxGeometry(w+1,.2,.24),trim);ridge.position.set(0,h+1.02,0);g.add(ridge);
+ // Front and side windows with frames, sills and visible glass.
+ for(const side of [-1,1]){
+  const win=new THREE.Mesh(new THREE.BoxGeometry(.09,1.25,1.85),glass);win.position.set(side*(w/2+.025),h*.58,0);g.add(win);
+  for(const yy of [h*.58-.68,h*.58+.68]){
+   const sill=new THREE.Mesh(new THREE.BoxGeometry(.16,.09,2.05),frame);sill.position.set(side*(w/2+.08),yy,0);g.add(sill);
+  }
+  const vertical=new THREE.Mesh(new THREE.BoxGeometry(.12,1.42,.1),frame);vertical.position.set(side*(w/2+.08),h*.58,0);g.add(vertical);
+ }
+ for(const wx of [-w*.27,w*.27]){
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(1.55,1.2,.07),glass);pane.position.set(wx,h*.62,d/2+.025);g.add(pane);
+  for(const dx of [-.82,.82]){
+   const jamb=new THREE.Mesh(new THREE.BoxGeometry(.1,1.42,.13),frame);jamb.position.set(wx+dx,h*.62,d/2+.06);g.add(jamb);
+  }
+  const cross=new THREE.Mesh(new THREE.BoxGeometry(1.75,.1,.13),frame);cross.position.set(wx,h*.62,d/2+.06);g.add(cross);
+ }
+ const porch=new THREE.Mesh(new THREE.BoxGeometry(3.6,.2,2),trim);porch.position.set(0,1.15,d/2+1);g.add(porch);
+ for(const sx of [-1,1]){
+  const post=new THREE.Mesh(new THREE.BoxGeometry(.16,2.4,.16),concrete);post.position.set(sx*1.55,.1,d/2+1.8);g.add(post);
+ }
+ const step=new THREE.Mesh(new THREE.BoxGeometry(2.2,.18,.65),concrete);step.position.set(0,.08,d/2+2.25);g.add(step);
 }
 [[-22,-35,13,11,5],[-42,-50,15,12,6],[28,-42,12,10,5],[48,-30,14,12,6],[-30,36,15,12,5],[35,45,13,11,5],[5,-68,18,14,7]].forEach(a=>house(...a));
 
@@ -55,12 +101,7 @@ house(-9,-18,12,10,5.2);
 house(11,-31,14,11,5.8);
 house(-25,-48,16,12,6);
 road(0,-27,7,58);
-for(const [x,z] of [[-16,-12],[17,-19],[-19,-32],[20,-43],[-34,-22],[32,-30]]){
- const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.24,.34,2.8,7),mat(0x59432c));
- trunk.position.set(x,1.35,z);scene.add(trunk);
- const crown=new THREE.Mesh(new THREE.IcosahedronGeometry(2.05,1),mat(0x315b3b));
- crown.position.set(x,3.35,z);crown.scale.y=1.25;scene.add(crown);
-}
+// Spawn-side trees are included in the instanced forest above.
 
 
 // Expanded island scenery: fenced compounds, roadside lamps, rocks and a small water feature.
@@ -352,7 +393,33 @@ function updateWorldHUD(){
   ctx.save();ctx.translate(px,py);ctx.rotate(yaw);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();
  }}
 }
-let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0,hudRefreshAt=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,.9));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const moving=item.actor===player?player.userData.moving:false;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;recoilKick*=Math.exp(-10*dt);refreshNearbyObstacles(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);for(const b of bots){if(!b.alive)continue;const d=b.g.position.distanceTo(player.position);if(d>2.2){const chase=new THREE.Vector3(player.position.x,0,player.position.z).sub(b.g.position).normalize();b.g.position.addScaledVector(chase,2.35*dt);b.g.rotation.y=Math.atan2(-chase.x,-chase.z)}else{b.g.rotation.y=Math.atan2(-(player.position.x-b.g.position.x),-(player.position.z-b.g.position.z));}}updateCamera(dt)}try{renderer.render(scene,camera)}catch(error){console.error('MAYUU GAMES render failure:',error);graphicsStatus('3D RENDER ERROR · '+String(error?.message||error).slice(0,70),true);}}
+let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0,hudRefreshAt=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,.9));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const actorBot=item.actor===player?null:bots.find(b=>b.g===item.actor);const moving=item.actor===player?player.userData.moving:!!actorBot?.g.userData.moving;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;recoilKick*=Math.exp(-10*dt);refreshNearbyObstacles(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);for(let bi=0;bi<bots.length;bi++){
+ const b=bots[bi];if(!b.alive)continue;
+ const toPlayer=new THREE.Vector3(player.position.x-b.g.position.x,0,player.position.z-b.g.position.z);
+ const distance=toPlayer.length();const toward=toPlayer.clone().normalize();
+ const sideSign=bi%2===0?1:-1;
+ const strafe=new THREE.Vector3(-toward.z,0,toward.x).multiplyScalar(sideSign);
+ const steering=new THREE.Vector3();
+ if(distance>10)steering.addScaledVector(toward,1);
+ else if(distance<6)steering.addScaledVector(toward,-.65);
+ else steering.addScaledVector(strafe,.72);
+ // Keep enemies from stacking on the same coordinate.
+ for(let oi=0;oi<bots.length;oi++){
+  if(oi===bi||!bots[oi].alive)continue;
+  const away=new THREE.Vector3(b.g.position.x-bots[oi].g.position.x,0,b.g.position.z-bots[oi].g.position.z);
+  const gap=away.length();if(gap>0.001&&gap<3.8)steering.addScaledVector(away.normalize(),(3.8-gap)/3.8*1.5);
+ }
+ if(steering.lengthSq()>.001)steering.normalize();
+ const speed=distance>10?2.45:1.35;
+ const dx=steering.x*speed*dt,dz=steering.z*speed*dt;
+ const blocked=(x,z)=>{const bb=new THREE.Box3(new THREE.Vector3(x-.36,.05,z-.36),new THREE.Vector3(x+.36,1.9,z+.36));return obstacles.some(o=>Math.abs((o.min.x+o.max.x)*.5-x)<8&&Math.abs((o.min.z+o.max.z)*.5-z)<8&&o.intersectsBox(bb))};
+ const nx=b.g.position.x+dx,nz=b.g.position.z+dz;
+ if(!blocked(nx,b.g.position.z))b.g.position.x=nx;
+ if(!blocked(b.g.position.x,nz))b.g.position.z=nz;
+ b.g.userData.moving=Math.abs(dx)+Math.abs(dz)>.002;
+ b.g.userData.moveSpeed=b.g.userData.moving?speed*3:0;
+ b.g.rotation.y=Math.atan2(-(player.position.x-b.g.position.x),-(player.position.z-b.g.position.z));
+}updateCamera(dt)}try{renderer.render(scene,camera)}catch(error){console.error('MAYUU GAMES render failure:',error);graphicsStatus('3D RENDER ERROR · '+String(error?.message||error).slice(0,70),true);}}
 updateCamera();tick();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,.9))});
 
 // ===== MAYUU GAMES: playable battle-royale systems =====

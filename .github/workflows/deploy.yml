@@ -32,6 +32,8 @@ jobs:
         run: node --check backend/server.js
       - name: Build website
         run: npm run build
+        env:
+          VITE_GAME_SERVER_URL: ${{ vars.VITE_GAME_SERVER_URL }}
       - name: Verify production build output
         run: npm run verify
       - name: Upload Pages artifact

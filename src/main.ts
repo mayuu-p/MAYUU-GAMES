@@ -254,9 +254,10 @@ soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)
 },undefined,(err)=>console.warn('Rigged soldier model unavailable; procedural soldier fallback active.',err));
 
 
-let yaw=0,pitch=-.48,recoilKick=0,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
+let yaw=0,pitch=-.48,targetYaw=0,targetPitch=-.48,targetFov=68,verticalVelocity=0,recoilKick=0,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
 function updateCamera(dt=1){
- const target=new THREE.Vector3(player.position.x,player.position.y+(player.userData.crouching?1.15:1.55),player.position.z);
+ yaw=THREE.MathUtils.damp(yaw,targetYaw,18,Math.max(0,dt));pitch=THREE.MathUtils.damp(pitch,targetPitch,18,Math.max(0,dt));camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,14,Math.max(0,dt));camera.updateProjectionMatrix();
+ const stance=player.userData.prone?.62:(player.userData.crouching?1.08:1.55);const target=new THREE.Vector3(player.position.x,player.position.y+stance,player.position.z);
  const viewPitch=THREE.MathUtils.clamp(pitch+recoilKick,-.65,.35);const lookDir=new THREE.Vector3(-Math.sin(yaw)*Math.cos(viewPitch),Math.sin(viewPitch),-Math.cos(yaw)*Math.cos(viewPitch));
  const offset=new THREE.Vector3(-lookDir.x*5.2,1.65,-lookDir.z*5.2);
  const desired=target.clone().add(offset);
@@ -275,6 +276,8 @@ function updateCamera(dt=1){
  camera.lookAt(target.clone().add(lookDir.multiplyScalar(1.2)).add(new THREE.Vector3(0,-.7,0)));
 }
 let nearbyObstacles:THREE.Box3[]=obstacles;let obstacleRefreshAt=0;function refreshNearbyObstacles(now:number){if(now<obstacleRefreshAt)return;obstacleRefreshAt=now+180;nearbyObstacles=obstacles.filter(box=>{const cx=(box.min.x+box.max.x)*.5,cz=(box.min.z+box.max.z)*.5;return Math.abs(cx-player.position.x)<13&&Math.abs(cz-player.position.z)<13})}
+function jumpPlayer(){if(!started||!player.userData.onGround||player.userData.prone)return;player.userData.onGround=false;verticalVelocity=7.2;player.userData.jumping=true;say('JUMP')}
+function toggleProne(){player.userData.prone=!player.userData.prone;if(player.userData.prone){player.userData.crouching=false;const cb=document.getElementById('crouchBtn');if(cb)cb.textContent='CROUCH'}const pb=document.getElementById('proneBtn');if(pb)pb.textContent=player.userData.prone?'STAND':'PRONE';say(player.userData.prone?'PRONE':'STANDING')}
 function movePlayer(dt){
  const forwardInput=THREE.MathUtils.clamp((keys.KeyW?1:0)-(keys.KeyS?1:0)+(touchMove.y||0),-1,1);
  const sideInput=THREE.MathUtils.clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+(touchMove.x||0),-1,1);
@@ -285,7 +288,7 @@ function movePlayer(dt){
  if(moving){
   direction.normalize();
   const sprinting=!!(keys.ShiftLeft||touchMove.sprint);
-  const speed=player.userData.crouching?2.2:(sprinting?7.8:4.8);
+  const speed=player.userData.prone?1.05:(player.userData.crouching?2.2:(sprinting?7.8:4.8));
   const dx=direction.x*speed*dt,dz=direction.z*speed*dt;
   const blockedAt=(x,z)=>{
    const bounds=new THREE.Box3(new THREE.Vector3(x-.32,.05,z-.32),new THREE.Vector3(x+.32,1.9,z+.32));
@@ -298,7 +301,7 @@ function movePlayer(dt){
   player.rotation.y=Math.atan2(-direction.x,-direction.z);
  }
  player.userData.moving=moving;
- player.userData.moveSpeed=moving?(keys.ShiftLeft||touchMove.sprint?10.5:6.6):0;
+ player.userData.moveSpeed=moving?(player.userData.prone?1.05:(player.userData.crouching?2.2:(keys.ShiftLeft||touchMove.sprint?10.5:6.6))):0;
 }
 function shoot(){
  if(!started||hp<=0||reloading)return;
@@ -327,9 +330,11 @@ function shoot(){
 function reload(){if(reloading||ammo===30||reserve<=0)return;reloading=true;say('RELOADING');setTimeout(()=>{let n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;document.querySelector('#ammo').textContent=ammo+' / '+reserve;say('')} ,1300)}
 function say(t:string){document.querySelector('#message')!.textContent=t}
 (document.querySelector('#fire') as HTMLButtonElement).onclick=null;(document.querySelector('#mobileFire') as HTMLButtonElement).onclick=null;(document.querySelector('#reload') as HTMLButtonElement).onclick=reload;
-document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')enhancedReload()});document.addEventListener('keyup',e=>keys[e.code]=false);
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')enhancedReload();if(e.code==='Space'){e.preventDefault();jumpPlayer()}if(e.code==='KeyC')toggleProne()});document.addEventListener('keyup',e=>keys[e.code]=false);
 const stick=document.getElementById('joystick');const knob=document.getElementById('stickKnob');let stickPointer:number|null=null;if(stick&&knob){const resetStick=()=>{touchMove.x=0;touchMove.y=0;knob.style.transform='translate(0px,0px)';stickPointer=null};stick.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);stick.addEventListener('lostpointercapture',resetStick);function moveStick(e:PointerEvent){const r=stick!.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,len=Math.hypot(dx,dy)||1,k=Math.min(1,lim/len),x=dx*k,y=dy*k;touchMove.x=x/lim;touchMove.y=-y/lim;knob!.style.transform=`translate(${x}px,${y}px)`}}const sprintBtn=document.getElementById('sprintBtn');sprintBtn?.addEventListener('pointerdown',e=>{e.preventDefault();touchMove.sprint=true;try{sprintBtn.setPointerCapture(e.pointerId)}catch{}});['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>sprintBtn?.addEventListener(ev,()=>touchMove.sprint=false));const crouchBtn=document.getElementById('crouchBtn');crouchBtn?.addEventListener('click',()=>{player.userData.crouching=!player.userData.crouching;crouchBtn.textContent=player.userData.crouching?'STAND':'CROUCH'});
-let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());let dragPointer:number|null=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&started){if(e.button===2)toggleAim();else renderer.domElement.requestPointerLock?.()}else if(started){dragging=true;dragPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}}});document.addEventListener('mousedown',e=>{if(document.pointerLockElement===renderer.domElement&&e.button===0)enhancedShoot()});document.addEventListener('pointerup',e=>{if(dragPointer===null||e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointercancel',e=>{if(dragPointer===null||e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointermove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.003;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.003,-.65,.35)}else if(dragging){yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-lastY)*.004,-.65,.35);lastX=e.clientX;lastY=e.clientY}});
+const proneBtn=document.createElement('button');proneBtn.className='moveAction stanceButton';proneBtn.id='proneBtn';proneBtn.textContent='PRONE';document.querySelector('.touchRight')?.insertBefore(proneBtn,document.getElementById('mobileFire'));proneBtn.addEventListener('click',toggleProne);
+const jumpBtn=document.createElement('button');jumpBtn.className='moveAction jumpButton';jumpBtn.id='jumpBtn';jumpBtn.textContent='JUMP';document.querySelector('.touchRight')?.insertBefore(jumpBtn,proneBtn);jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();jumpPlayer()});
+let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());let dragPointer:number|null=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&started){if(e.button===2)toggleAim();else renderer.domElement.requestPointerLock?.()}else if(started){dragging=true;dragPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}}});document.addEventListener('mousedown',e=>{if(document.pointerLockElement===renderer.domElement&&e.button===0)enhancedShoot()});document.addEventListener('pointerup',e=>{if(dragPointer===null||e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointercancel',e=>{if(dragPointer===null||e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointermove',e=>{const sensitivity=aiming?.00145:.00235;if(document.pointerLockElement===renderer.domElement){targetYaw-=e.movementX*sensitivity;targetPitch=THREE.MathUtils.clamp(targetPitch-e.movementY*sensitivity,-.65,.35)}else if(dragging){const touchSensitivity=aiming?.0022:.0036;targetYaw-=(e.clientX-lastX)*touchSensitivity;targetPitch=THREE.MathUtils.clamp(targetPitch-(e.clientY-lastY)*touchSensitivity*.72,-.65,.35);lastX=e.clientX;lastY=e.clientY}});
 function startGame(){
  if(started)return;
  started=true;
@@ -393,7 +398,7 @@ function updateWorldHUD(){
   ctx.save();ctx.translate(px,py);ctx.rotate(yaw);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();
  }}
 }
-let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0,hudRefreshAt=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,.9));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const actorBot=item.actor===player?null:bots.find(b=>b.g===item.actor);const moving=item.actor===player?player.userData.moving:!!actorBot?.g.userData.moving;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;recoilKick*=Math.exp(-10*dt);refreshNearbyObstacles(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);for(let bi=0;bi<bots.length;bi++){
+let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0,hudRefreshAt=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,.9));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const actorBot=item.actor===player?null:bots.find(b=>b.g===item.actor);const moving=item.actor===player?player.userData.moving:!!actorBot?.g.userData.moving;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;recoilKick*=Math.exp(-10*dt);if(!player.userData.onGround){verticalVelocity-=18*dt;player.position.y+=verticalVelocity*dt;if(player.position.y<=0){player.position.y=0;verticalVelocity=0;player.userData.onGround=true;player.userData.jumping=false}}refreshNearbyObstacles(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);for(let bi=0;bi<bots.length;bi++){
  const b=bots[bi];if(!b.alive)continue;
  const toPlayer=new THREE.Vector3(player.position.x-b.g.position.x,0,player.position.z-b.g.position.z);
  const distance=toPlayer.length();const toward=toPlayer.clone().normalize();
@@ -502,7 +507,7 @@ function deployGloo(){
  for(let i=0;i<5;i++){const rib=new THREE.Mesh(new THREE.BoxGeometry(.12,2.65,.62),new THREE.MeshStandardMaterial({color:0xd9f7ff,roughness:.3}));rib.position.set(-2+i,1.35,0);group.add(rib)}
  scene.add(group);glooWalls.push(group);obstacles.push(new THREE.Box3().setFromObject(wall));glooCount--;say('GLOO WALL DEPLOYED · '+glooCount+' LEFT');
 }
-function toggleAim(){aiming=!aiming;camera.fov=aiming?43:68;camera.updateProjectionMatrix();say(aiming?'AIMING':'THIRD-PERSON VIEW')}
+function toggleAim(){aiming=!aiming;targetFov=aiming?48:68;aimButton.textContent=aiming?'AIM ON':'AIM';aimButton.classList.toggle('active',aiming);say(aiming?'AIMING · PRECISION SENSITIVITY':'THIRD-PERSON VIEW')}
 const aimButton=document.createElement('button');aimButton.className='moveAction aimButton';aimButton.id='aimBtn';aimButton.textContent='AIM';document.querySelector('.touchRight')?.insertBefore(aimButton,document.getElementById('mobileFire'));aimButton.addEventListener('click',toggleAim);
 const interactButton=document.createElement('button');interactButton.className='moveAction interactButton';interactButton.id='interactBtn';interactButton.textContent='LOOT';document.querySelector('.touchRight')?.insertBefore(interactButton,aimButton);interactButton.addEventListener('click',pickupNearby);
 const glooButton=document.createElement('button');glooButton.className='moveAction glooButton';glooButton.id='glooBtn';glooButton.textContent='GLOO';document.querySelector('.touchRight')?.insertBefore(glooButton,interactButton);glooButton.addEventListener('click',deployGloo);
@@ -578,17 +583,15 @@ function applyControllerInput(input:any){
  keys.KeyW=!!input.forward;keys.KeyS=!!input.back;keys.KeyA=!!input.left;keys.KeyD=!!input.right;
  keys.ShiftLeft=!!input.sprint;
  if(input.aimDelta&&Number.isFinite(input.aimDelta.x)&&Number.isFinite(input.aimDelta.y)){
-  yaw-=THREE.MathUtils.clamp(input.aimDelta.x,-160,160)*.003;
-  pitch=THREE.MathUtils.clamp(pitch-THREE.MathUtils.clamp(input.aimDelta.y,-160,160)*.003,-.65,.35);
+  targetYaw-=THREE.MathUtils.clamp(input.aimDelta.x,-160,160)*(aiming?.00145:.00235);
+  targetPitch=THREE.MathUtils.clamp(targetPitch-THREE.MathUtils.clamp(input.aimDelta.y,-160,160)*(aiming?.00145:.00235),-.65,.35);
  }
  setRemoteFire(!!input.fire);
  if(input.reload&&!remoteActionState.reload)enhancedReload();
  if(input.loot&&!remoteActionState.loot)pickupNearby();
  if(input.aim&&!remoteActionState.aim)toggleAim();
- if(input.crouch&&!remoteActionState.crouch){
-  player.userData.crouching=!player.userData.crouching;
-  const button=document.getElementById('crouchBtn');if(button)button.textContent=player.userData.crouching?'STAND':'CROUCH';
- }
+ if(input.crouch&&!remoteActionState.crouch){player.userData.crouching=!player.userData.crouching;player.userData.prone=false;const button=document.getElementById('crouchBtn');if(button)button.textContent=player.userData.crouching?'STAND':'CROUCH';const prone=document.getElementById('proneBtn');if(prone)prone.textContent='PRONE'}
+ if(input.jump&&!remoteActionState.jump)jumpPlayer();if(input.prone&&!remoteActionState.prone)toggleProne();
  remoteActionState={...input};
 }
 (window as any).__MAYUU_GAME__={applyControllerInput,stopRemoteFire:()=>setRemoteFire(false)};

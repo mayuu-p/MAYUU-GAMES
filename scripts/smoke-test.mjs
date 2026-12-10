@@ -36,7 +36,9 @@ assert.ok(css.includes('.joystick') && css.includes('.fire'), 'Mobile control st
 assert.ok(html.includes('src/main.ts'), 'Game entry module is missing');
 assert.ok(controller.includes('src/controller.ts'), 'Controller entry module is missing');
 assert.ok(controllerLogic.includes("sessionStorage.setItem('mayuu.controllerToken'"), 'Controller reconnect persistence is missing');
-assert.ok(dual.includes("dispatchEvent(new PointerEvent(input.fire?'pointerdown':'pointerup'"), 'Remote fire must use pointer events');
+assert.ok(game.includes('function applyControllerInput(input:any)'), 'Direct remote game input bridge is missing');
+assert.ok(game.includes('function setRemoteFire(active:boolean)'), 'Remote fire state handler is missing');
+assert.ok(dual.includes('api.applyControllerInput(input)'), 'Second-screen input is not connected to game controls');
 assert.ok(relay.includes('sessionExpires'), 'Relay session expiry is missing');
 
 console.log('MAYUU GAMES smoke tests passed: UI, gameplay entry points, mobile controls and Pages base path.');

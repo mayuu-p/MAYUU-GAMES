@@ -18,38 +18,9 @@ let gameToken = sessionStorage.getItem('mayuu.gameToken') || '';
 function send(socket:WebSocket|null, packet:Packet) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(packet));
 }
-function pressKey(code:string, down:boolean) {
-  document.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true}));
-}
-function trigger(id:string) {
-  (document.getElementById(id) as HTMLButtonElement|null)?.click();
-}
 function applyRemoteInput(input:any) {
-  if (!input || typeof input !== 'object') return;
-  const keyMap:Record<string,string>={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD'};
-  for (const [name,code] of Object.entries(keyMap)) pressKey(code,!!input[name]);
-  const sprint=document.getElementById('sprintBtn');
-  if(!!input.sprint!==!!lastInput.sprint)sprint?.dispatchEvent(new PointerEvent(input.sprint?'pointerdown':'pointerup',{bubbles:true,pointerId:88,pointerType:'touch'}));
-  if(input.jump&&!lastInput.jump)pressKey('Space',true);
-  if(!input.jump&&lastInput.jump)pressKey('Space',false);
-  if(input.crouch&&!lastInput.crouch)trigger('crouchBtn');
-  if(input.loot&&!lastInput.loot)trigger('interactBtn');
-  if(input.aim&&!lastInput.aim)trigger('aimBtn');
-  const remoteFire=document.getElementById('mobileFire');
-  if(!!input.fire!==!!lastInput.fire){
-    remoteFire?.dispatchEvent(new PointerEvent(input.fire?'pointerdown':'pointerup',{bubbles:true,pointerId:89,pointerType:'touch',isPrimary:true}));
-  }
-  if(input.reload&&!lastInput.reload)trigger('reload');
-  lastInput={...input};
-  if (input.aimDelta && Number.isFinite(input.aimDelta.x) && Number.isFinite(input.aimDelta.y)) {
-    const canvas=document.querySelector('#game canvas') as HTMLElement|null;
-    if(canvas){
-      const rect=canvas.getBoundingClientRect(),x=rect.left+rect.width*.5,y=rect.top+rect.height*.5;
-      canvas.dispatchEvent(new PointerEvent('pointerdown',{pointerId:77,pointerType:'touch',clientX:x,clientY:y,bubbles:true}));
-      canvas.dispatchEvent(new PointerEvent('pointermove',{pointerId:77,pointerType:'touch',clientX:x-input.aimDelta.x,clientY:y-input.aimDelta.y,bubbles:true}));
-      canvas.dispatchEvent(new PointerEvent('pointerup',{pointerId:77,pointerType:'touch',clientX:x-input.aimDelta.x,clientY:y-input.aimDelta.y,bubbles:true}));
-    }
-  }
+ const api=(window as any).__MAYUU_GAME__;
+ if(typeof api?.applyControllerInput==='function')api.applyControllerInput(input);
 }
 function gameState() {
   const read=(id:string)=>document.getElementById(id)?.textContent?.trim()||'';

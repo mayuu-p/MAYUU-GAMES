@@ -148,7 +148,7 @@ function createLoot(x,z,type='SUPPLY'){
  const tag=new THREE.Mesh(new THREE.BoxGeometry(.48,.2,.035),mat(0xe8b94f));tag.position.set(0,.43,-.52);g.add(tag);
  lootItems.push({g,type,taken:false});return g;
 }
-[[-5,-8,'SUPPLY'],[7,-22,'AMMO'],[-27,-28,'MEDKIT'],[24,10,'ARMOR'],[42,36,'GLOO'],[-46,20,'AMMO'],[8,54,'SUPPLY'],[17,-46,'MEDKIT'],[-55,4,'GLOO'],[55,52,'ARMOR']].forEach(p=>createLoot(p[0],p[1],p[2]));
+[[-5,-8,'SUPPLY'],[7,-22,'AMMO'],[-27,-28,'MEDKIT'],[24,10,'ARMOR'],[42,36,'GLOO'],[-46,20,'AMMO'],[8,54,'SUPPLY'],[17,-46,'MEDKIT'],[-55,4,'GLOO'],[55,52,'ARMOR'],[14,12,'GRENADE']].forEach(p=>createLoot(p[0],p[1],p[2]));
 function createWreck(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.random()*6.28;scene.add(g);const body=new THREE.Mesh(new THREE.BoxGeometry(1.1,.45,1.7),mat(0x4c554b));body.position.y=.48;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat(0x9b7259));head.position.set(0,.72,-.72);g.add(head);for(const sx of [-.48,.48])for(const sz of [-.55,.55]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.65),mat(0x333b35));leg.position.set(sx,.2,sz);g.add(leg)}}
 createWreck(-14,-12);createWreck(32,8);
 let zoneRadius=72;const zoneRing=new THREE.Mesh(new THREE.TorusGeometry(zoneRadius,.22,8,128),new THREE.MeshBasicMaterial({color:0x36c9ff,transparent:true,opacity:.85}));zoneRing.rotation.x=Math.PI/2;zoneRing.position.y=.22;scene.add(zoneRing);
@@ -420,7 +420,8 @@ document.addEventListener('keydown',(event)=>{
   event.preventDefault();startGame();
  }
 },true);
-let medKits=2;document.querySelectorAll<HTMLButtonElement>('.slot').forEach(slot=>slot.addEventListener('click',()=>{document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));slot.classList.add('active')}));
+let medKits=2,grenades=2,autoLootEnabled=true;
+const thrownGrenades:any[]=[];document.querySelectorAll<HTMLButtonElement>('.slot').forEach(slot=>slot.addEventListener('click',()=>{document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));slot.classList.add('active')}));
 function updateWorldHUD(){
  const compass=document.getElementById('compass');
  if(compass){const deg=((THREE.MathUtils.radToDeg(yaw)%360)+360)%360;const dirs=['N','NE','E','SE','S','SW','W','NW'];compass.textContent=dirs[Math.round(deg/45)%8]+'  ·  '+String(Math.round(deg)).padStart(3,'0')+'°'}
@@ -546,7 +547,7 @@ function enhancedReload(){
  if(ammo>=30||reserve<=0)return;reloading=true;say('RELOADING RIFLE');setTimeout(()=>{const n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;refreshAmmo();say('RIFLE READY')},1250);
 }
 document.getElementById('reload').onclick=enhancedReload;
-document.addEventListener('keydown',e=>{if(e.code==='Digit1')selectWeapon('RIFLE');if(e.code==='Digit2')selectWeapon('PISTOL');if(e.code==='Digit3')selectWeapon('MELEE');if(e.code==='KeyE')pickupNearby();if(e.code==='KeyG')deployGloo();if(e.code==='KeyQ')toggleAim()});
+document.addEventListener('keydown',e=>{if(e.code==='Digit1')selectWeapon('RIFLE');if(e.code==='Digit2')selectWeapon('PISTOL');if(e.code==='Digit3')selectWeapon('MELEE');if(e.code==='KeyE'){if(player.position.distanceTo(jeep.position)<5.5||vehicleState.driving)enterOrExitVehicle();else pickupNearby()}if(e.code==='KeyF')throwGrenade();if(e.code==='KeyG')deployGloo();if(e.code==='KeyQ')toggleAim()});
 function pickupNearby(){
  const item=lootItems.filter(x=>!x.taken).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0];
  if(!item||item.g.position.distanceTo(player.position)>3.4){say('MOVE CLOSER TO LOOT');return}
@@ -555,6 +556,7 @@ function pickupNearby(){
  else if(item.type==='MEDKIT'){medKits++;say('MED KIT COLLECTED · '+medKits)}
  else if(item.type==='ARMOR'){armor=Math.min(100,armor+30);say('ARMOR +30 · '+armor)}
  else if(item.type==='GLOO'){glooCount++;say('GLOO WALL +1 · '+glooCount)}
+ else if(item.type==='GRENADE'){grenades++;say('GRENADE +1 · '+grenades)}
  else {reserve+=18;medKits++;say('SUPPLY COLLECTED · AMMO + MEDKIT')}
  refreshAmmo();
 }
@@ -568,6 +570,23 @@ function deployGloo(){
  for(let i=0;i<5;i++){const rib=new THREE.Mesh(new THREE.BoxGeometry(.12,2.65,.62),new THREE.MeshStandardMaterial({color:0xd9f7ff,roughness:.3}));rib.position.set(-2+i,1.35,0);group.add(rib)}
  scene.add(group);glooWalls.push(group);obstacles.push(new THREE.Box3().setFromObject(wall));glooCount--;say('GLOO WALL DEPLOYED · '+glooCount+' LEFT');
 }
+
+function throwGrenade(){
+ if(!started||grenades<=0||vehicleState.driving){say(grenades<=0?'NO GRENADES':'CANNOT THROW NOW');return}
+ grenades--;const direction=new THREE.Vector3();camera.getWorldDirection(direction);
+ const mesh=new THREE.Mesh(new THREE.SphereGeometry(.16,12,10),new THREE.MeshStandardMaterial({color:0x53684a,metalness:.45,roughness:.55}));
+ mesh.position.copy(player.position).add(new THREE.Vector3(0,1.25,0)).addScaledVector(direction,.7);scene.add(mesh);
+ thrownGrenades.push({mesh,velocity:direction.multiplyScalar(13).add(new THREE.Vector3(0,5.8,0)),life:2.15});say('GRENADE THROWN · '+grenades+' LEFT');
+}
+function updateThrownGrenades(dt){
+ for(let i=thrownGrenades.length-1;i>=0;i--){const item=thrownGrenades[i];item.life-=dt;item.velocity.y-=10.5*dt;item.mesh.position.addScaledVector(item.velocity,dt);
+  if(item.mesh.position.y<=.16){item.mesh.position.y=.16;item.life=Math.min(item.life,0)}
+  if(item.life<=0){const center=item.mesh.position.clone();scene.remove(item.mesh);item.mesh.geometry.dispose();(item.mesh.material as THREE.Material).dispose();thrownGrenades.splice(i,1);
+   const blast=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),new THREE.MeshBasicMaterial({color:0xffb45c,transparent:true,opacity:.38,wireframe:true}));blast.position.copy(center);scene.add(blast);blast.scale.setScalar(7);setTimeout(()=>{scene.remove(blast);blast.geometry.dispose();(blast.material as THREE.Material).dispose()},260);
+   for(const bot of bots){if(!bot.alive)continue;const distance=bot.g.position.distanceTo(center);if(distance<7){bot.hp-=Math.round(110*(1-distance/7));if(bot.hp<=0){bot.alive=false;const p=bot.g.position.clone();scene.remove(bot.g);createWreck(p.x,p.z);createLoot(p.x+1,p.z,'SUPPLY');kills++;setText('kills',String(kills));say('GRENADE ELIMINATION')}}}
+  }
+ }
+}
 function toggleAim(){aiming=!aiming;targetFov=aiming?gameSettings.adsFov:gameSettings.hipFov;aimButton.textContent=aiming?'AIM ON':'AIM';aimButton.classList.toggle('active',aiming);say(aiming?'AIMING · PRECISION SENSITIVITY':'THIRD-PERSON VIEW')}
 const freeLookButton=document.createElement('button');freeLookButton.className='moveAction freeLookButton';freeLookButton.id='freeLookBtn';freeLookButton.textContent='EYE';
 document.querySelector('.touchRight')?.insertBefore(freeLookButton,document.getElementById('mobileFire'));
@@ -580,8 +599,21 @@ const swimButton=document.createElement('button');swimButton.className='moveActi
 swimButton.addEventListener('click',()=>{if(!player.userData.swimming){say('ENTER WATER TO SWIM');return}player.userData.diving=!player.userData.diving;swimButton.textContent=player.userData.diving?'SURFACE':'DIVE';say(player.userData.diving?'DIVING':'SWIMMING')});
 const interactButton=document.createElement('button');interactButton.className='moveAction interactButton';interactButton.id='interactBtn';interactButton.textContent='LOOT';document.querySelector('.touchRight')?.insertBefore(interactButton,aimButton);interactButton.addEventListener('click',pickupNearby);
 const glooButton=document.createElement('button');glooButton.className='moveAction glooButton';glooButton.id='glooBtn';glooButton.textContent='GLOO';document.querySelector('.touchRight')?.insertBefore(glooButton,interactButton);glooButton.addEventListener('click',deployGloo);
+
+const grenadeButton=document.createElement('button');grenadeButton.className='moveAction grenadeButton';grenadeButton.id='grenadeBtn';grenadeButton.textContent='GREN · 2';document.querySelector('.touchRight')?.appendChild(grenadeButton);grenadeButton.addEventListener('click',throwGrenade);
+const autoLootButton=document.createElement('button');autoLootButton.className='moveAction autoLootButton';autoLootButton.id='autoLootBtn';autoLootButton.textContent='AUTO LOOT · ON';document.querySelector('.touchLeft')?.appendChild(autoLootButton);
+autoLootButton.addEventListener('click',()=>{autoLootEnabled=!autoLootEnabled;autoLootButton.textContent='AUTO LOOT · '+(autoLootEnabled?'ON':'OFF');autoLootButton.classList.toggle('active',autoLootEnabled)});
+const inventoryButton=document.createElement('button');inventoryButton.className='moveAction inventoryButton';inventoryButton.id='inventoryBtn';inventoryButton.textContent='BAG';document.querySelector('.touchRight')?.appendChild(inventoryButton);
+const inventoryPanel=document.createElement('section');inventoryPanel.id='mayuuInventory';inventoryPanel.innerHTML='<header><b>BACKPACK</b><button type="button" data-inv-close>✕</button></header><div class="inventoryStats" id="inventoryStats"></div><div class="inventoryActions"><button type="button" data-med>USE MEDKIT</button><button type="button" data-grenade>THROW GRENADE</button><button type="button" data-gloo>DEPLOY GLOO</button></div>';document.body.appendChild(inventoryPanel);
+function refreshInventory(){const e=document.getElementById('inventoryStats');if(e)e.textContent='MEDKITS '+medKits+' · GRENADES '+grenades+' · GLOO '+glooCount+' · RIFLE '+ammo+'/'+reserve+' · PISTOL '+pistolAmmo+'/'+pistolReserve+' · ARMOR '+armor}
+inventoryButton.addEventListener('click',()=>{refreshInventory();inventoryPanel.classList.toggle('open')});
+inventoryPanel.querySelector('[data-inv-close]')?.addEventListener('click',()=>inventoryPanel.classList.remove('open'));
+inventoryPanel.querySelector('[data-med]')?.addEventListener('click',()=>{if(medKits>0&&hp<100){medKits--;hp=Math.min(100,hp+40);setText('hp',String(hp));document.getElementById('healthbar').style.width=hp+'%';say('MEDKIT USED')}else say(medKits?'HEALTH FULL':'NO MEDKITS');refreshInventory()});
+inventoryPanel.querySelector('[data-grenade]')?.addEventListener('click',()=>{throwGrenade();refreshInventory()});
+inventoryPanel.querySelector('[data-gloo]')?.addEventListener('click',()=>{deployGloo();refreshInventory()});
 function updateBattleSystems(dt){
  if(!started||hp<=0||matchEnded)return;
+ updateThrownGrenades(dt);grenadeButton.textContent='GREN · '+grenades;refreshInventory();
  safeZoneElapsed+=dt;
  const shrinkStart=22,shrinkDuration=190;
  if(safeZoneElapsed>shrinkStart){zoneRadius=Math.max(18,72-Math.min(54,(safeZoneElapsed-shrinkStart)/shrinkDuration*54));zoneRing.scale.setScalar(zoneRadius/72)}
@@ -591,6 +623,7 @@ function updateBattleSystems(dt){
  if(outside){zoneDamageClock+=dt;if(zoneDamageClock>=1){zoneDamageClock=0;const damage=4;const absorbed=Math.min(armor,damage);armor-=absorbed;hp=Math.max(0,hp-(damage-absorbed));setText('hp',String(hp));document.getElementById('healthbar').style.width=hp+'%';if(hp<=0)endMatch(false)}}
  const nearest=lootItems.filter(x=>!x.taken).reduce((best,x)=>{const d=x.g.position.distanceTo(player.position);return d<best.d?{item:x,d}:{item:best.item,d:best.d}},{item:null,d:Infinity});
  interactButton.textContent=nearest.item&&nearest.d<3.4?'PICK UP':'LOOT';
+ if(autoLootEnabled&&nearest.item&&nearest.d<2.0)pickupNearby();
  setText('alive',String(bots.filter(b=>b.alive).length+1));
  if(bots.every(b=>!b.alive))endMatch(true);
 }

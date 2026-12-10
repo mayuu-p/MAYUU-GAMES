@@ -12,7 +12,7 @@ function connect(t:string){
  socket.onmessage=e=>{try{const p=JSON.parse(e.data);if(p.type==='state')render(p.state);if(p.type==='controller-status')$('liveBadge').textContent=p.connected?'● CONTROLLER ACTIVE':'● WAITING'}catch{}};
  socket.onclose=()=>{$('liveBadge').textContent='● DISCONNECTED';$('connection').textContent='RECONNECTING';clearInterval(moveInterval)};
 }
-function render(s:any){for(const id of ['hp','ammo','kills','alive','time','zone'])if(s[id]!==undefined)$(id).textContent=String(s[id]);const hp=parseInt(s.hp,10)||0;$('healthFill').style.width=Math.max(0,Math.min(100,hp))+'%'}
+function render(s:any){for(const id of ['hp','ammo','kills','alive','time','zone'])if(s[id]!==undefined)$(id).textContent=String(s[id]);if(s.map){const map=$('miniMap') as HTMLImageElement;if(map.src!==s.map)map.src=s.map;}const hp=parseInt(s.hp,10)||0;$('healthFill').style.width=Math.max(0,Math.min(100,hp))+'%'}
 async function pair(){
  const code=($('pairCode') as HTMLInputElement).value.trim();
  if(!/^\d{6}$/.test(code)){status('Enter the six-digit pairing code.');return}
@@ -30,7 +30,7 @@ function bindStick(){
 }
 bindStick();
 function hold(id:string,key:string){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();input[key]=true;el.classList.add('pressed')});const off=()=>{input[key]=false;el.classList.remove('pressed')};['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,off))}
-hold('sprint','sprint');hold('fire','fire');hold('aim','aim');hold('jump','jump');
+hold('sprint','sprint');hold('fire','fire');hold('aim','aim');
 $('fire').addEventListener('pointerup',()=>input.fire=false);
 $('reload').addEventListener('click',()=>{input.reload=true;flush();setTimeout(()=>input.reload=false,100)});
 $('loot').addEventListener('click',()=>{input.loot=true;flush();setTimeout(()=>input.loot=false,100)});

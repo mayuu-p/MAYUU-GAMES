@@ -13,7 +13,7 @@ function connect(t:string){
  const active=new WebSocket(endpoint+'?token='+encodeURIComponent(token));socket=active;
  active.onopen=()=>{if(socket!==active)return;$('connectScreen').setAttribute('hidden','');$('controllerScreen').removeAttribute('hidden');$('connection').textContent='● CONNECTED';$('liveBadge').textContent='● LIVE';clearInterval(moveInterval);moveInterval=window.setInterval(flush,50)};
  active.onmessage=e=>{if(socket!==active)return;try{const p=JSON.parse(e.data);if(p.type==='state')render(p.state);if(p.type==='controller-status')$('liveBadge').textContent=p.connected?'● CONTROLLER ACTIVE':'● WAITING'}catch{}};
- active.onclose=()=>{if(socket!==active)return;socket=null;$('liveBadge').textContent='● DISCONNECTED';$('connection').textContent='LINK LOST';clearInterval(moveInterval)};
+ active.onclose=()=>{if(socket!==active)return;socket=null;$('liveBadge').textContent='● RECONNECTING';$('connection').textContent='LINK LOST · RECONNECTING';clearInterval(moveInterval);if(token===t)window.setTimeout(()=>{if(token===t&&!socket)connect(t)},2000)};
  active.onerror=()=>{if(socket===active)status('BACKEND CONNECTION FAILED')};
 }
 function render(s:any){for(const id of ['hp','ammo','kills','alive','time','zone'])if(s[id]!==undefined)$(id).textContent=String(s[id]);if(s.map){const map=$('miniMap') as HTMLImageElement;if(map.src!==s.map)map.src=s.map;}const hp=parseInt(s.hp,10)||0;$('healthFill').style.width=Math.max(0,Math.min(100,hp))+'%'}
@@ -47,5 +47,5 @@ const look=$('lookPad');
 look.addEventListener('pointerdown',e=>{e.preventDefault();lookPointer=e.pointerId;look.setPointerCapture(e.pointerId);lastLook={x:e.clientX,y:e.clientY}});
 look.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};input.aimDelta={x:dx*1.4,y:dy*1.4};flush();input.aimDelta=null});
 const endLook=()=>{lookPointer=null};look.addEventListener('pointerup',endLook);look.addEventListener('pointercancel',endLook);
-$('disconnect').addEventListener('click',()=>{clearInterval(moveInterval);socket?.close();location.href='./controller.html'});
+$('disconnect').addEventListener('click',()=>{clearInterval(moveInterval);token='';sessionStorage.removeItem('mayuu.controllerToken');const old=socket;socket=null;old?.close();location.href='./controller.html'});
 window.addEventListener('pagehide',()=>{clearInterval(moveInterval);socket?.close()});

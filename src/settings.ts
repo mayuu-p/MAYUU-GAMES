@@ -5,7 +5,7 @@ export const DEFAULT_SETTINGS = {
   general: 100, redDot: 92, scope2x: 82, scope4x: 68, sniper: 42, freeLook: 100,
   adsFov: 48, hipFov: 68, renderScale: 85, autoScale: true,
   graphics: 'standard', colorFilter: 'classic', crosshair: 'plus',
-  invertY: false, showHitmarker: true, leftFireEnabled: true, runMode: 'hold', autoLoot: true, hudScale: 100, hudOpacity: 92,
+  invertY: false, showHitmarker: true, leftFireEnabled: true, runMode: 'hold', autoLoot: true, aimAssist: true, hudScale: 100, hudOpacity: 92,
 };
 function readSettings() {
   try {
@@ -77,6 +77,7 @@ function addSettingsUI() {
         <label class="mayuu-setting"><span>Left fire button</span><input type="checkbox" data-setting="leftFireEnabled"></label>
         <label class="mayuu-setting"><span>Run button mode</span><select data-setting="runMode"><option value="hold">Hold to sprint</option><option value="toggle">Toggle sprint</option></select></label>
         <label class="mayuu-setting"><span>Show hitmarker</span><input type="checkbox" data-setting="showHitmarker" ${gameSettings.showHitmarker?'checked':''}></label>
+        <label class="mayuu-setting"><span>ADS aim assist</span><input type="checkbox" data-setting="aimAssist" ${gameSettings.aimAssist?'checked':''}></label>
         <label class="mayuu-setting"><span>Auto loot nearby supplies</span><input type="checkbox" data-setting="autoLoot" ${gameSettings.autoLoot?'checked':''}></label>
         <label class="mayuu-setting"><span>HUD size <b data-value="hudScale">${gameSettings.hudScale}%</b></span><input type="range" data-setting="hudScale" min="70" max="120" step="5" value="${gameSettings.hudScale}"></label>
         <label class="mayuu-setting"><span>HUD opacity <b data-value="hudOpacity">${gameSettings.hudOpacity}%</b></span><input type="range" data-setting="hudOpacity" min="30" max="100" step="5" value="${gameSettings.hudOpacity}"></label>

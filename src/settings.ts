@@ -73,6 +73,8 @@ function addSettingsUI() {
         <p class="mayuu-settings-note">Sensitivity changes are applied immediately. Touch and mouse input remain independently scaled by their device interaction.</p>
       </div>
       <div class="mayuu-settings-page" data-page="controls">
+        <label class="mayuu-setting"><span>Left fire button</span><input type="checkbox" data-setting="leftFireEnabled"></label>
+        <label class="mayuu-setting"><span>Run button mode</span><select data-setting="runMode"><option value="hold">Hold to sprint</option><option value="toggle">Toggle sprint</option></select></label>
         <label class="mayuu-setting"><span>Aim precision</span><select data-setting="aimPrecision"><option value="default">Default</option><option value="scope">Precise on scope</option><option value="full">Full control</option></select></label>
         <label class="mayuu-setting"><span>Show hitmarker</span><input type="checkbox" data-setting="showHitmarker" ${gameSettings.showHitmarker?'checked':''}></label>
         <p class="mayuu-settings-note">Only controls currently supported by the prototype are shown here. Additional Free Fire-style controls will be exposed when their gameplay systems are implemented.</p>
@@ -116,6 +118,7 @@ function addSettingsUI() {
   });
   sync();
   modal.querySelector('[data-setting="aimPrecision"]').value=gameSettings.aimPrecision;
+  modal.querySelector('[data-setting="runMode"]').value=gameSettings.runMode;
   modal.querySelector('[data-setting="graphics"]').value=gameSettings.graphics;
   modal.querySelector('[data-setting="colorFilter"]').value=gameSettings.colorFilter;
   modal.querySelector('[data-setting="crosshair"]').value=gameSettings.crosshair;

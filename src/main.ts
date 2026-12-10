@@ -420,7 +420,7 @@ document.addEventListener('keydown',(event)=>{
   event.preventDefault();startGame();
  }
 },true);
-let medKits=2,grenades=2,autoLootEnabled=true;
+let medKits=2,grenades=2,autoLootEnabled=gameSettings.autoLoot!==false;
 const thrownGrenades:any[]=[];document.querySelectorAll<HTMLButtonElement>('.slot').forEach(slot=>slot.addEventListener('click',()=>{document.querySelectorAll('.slot').forEach(x=>x.classList.remove('active'));slot.classList.add('active')}));
 function updateWorldHUD(){
  const compass=document.getElementById('compass');
@@ -448,6 +448,7 @@ function applyLiveSettings(){
  renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,1));
  renderer.setSize(innerWidth,innerHeight,false);
  renderer.toneMappingExposure=({classic:1.12,bright:1.27,vivid:1.18,ocean:1.08}[gameSettings.colorFilter]||1.12);
+ document.documentElement.style.setProperty('--mayuu-hud-scale',String((gameSettings.hudScale||100)/100));document.documentElement.style.setProperty('--mayuu-hud-opacity',String((gameSettings.hudOpacity||92)/100));
  const cross=document.querySelector('.crosshair');
  if(cross){cross.textContent=({plus:'＋',dot:'•',circle:'⊙',cross:'╳'}[gameSettings.crosshair]||'＋');cross.style.fontSize=gameSettings.crosshair==='dot'?'30px':'22px'}
 }
@@ -602,7 +603,8 @@ const glooButton=document.createElement('button');glooButton.className='moveActi
 
 const grenadeButton=document.createElement('button');grenadeButton.className='moveAction grenadeButton';grenadeButton.id='grenadeBtn';grenadeButton.textContent='GREN · 2';document.querySelector('.touchRight')?.appendChild(grenadeButton);grenadeButton.addEventListener('click',throwGrenade);
 const autoLootButton=document.createElement('button');autoLootButton.className='moveAction autoLootButton';autoLootButton.id='autoLootBtn';autoLootButton.textContent='AUTO LOOT · ON';document.querySelector('.touchLeft')?.appendChild(autoLootButton);
-autoLootButton.addEventListener('click',()=>{autoLootEnabled=!autoLootEnabled;autoLootButton.textContent='AUTO LOOT · '+(autoLootEnabled?'ON':'OFF');autoLootButton.classList.toggle('active',autoLootEnabled)});
+autoLootButton.addEventListener('click',()=>{autoLootEnabled=!autoLootEnabled;gameSettings.autoLoot=autoLootEnabled;saveGameSettings();autoLootButton.textContent='AUTO LOOT · '+(autoLootEnabled?'ON':'OFF');autoLootButton.classList.toggle('active',autoLootEnabled)});
+window.addEventListener('mayuu-settings-change',()=>{autoLootEnabled=gameSettings.autoLoot!==false;autoLootButton.textContent='AUTO LOOT · '+(autoLootEnabled?'ON':'OFF');autoLootButton.classList.toggle('active',autoLootEnabled)});
 const inventoryButton=document.createElement('button');inventoryButton.className='moveAction inventoryButton';inventoryButton.id='inventoryBtn';inventoryButton.textContent='BAG';document.querySelector('.touchRight')?.appendChild(inventoryButton);
 const inventoryPanel=document.createElement('section');inventoryPanel.id='mayuuInventory';inventoryPanel.innerHTML='<header><b>BACKPACK</b><button type="button" data-inv-close>✕</button></header><div class="inventoryStats" id="inventoryStats"></div><div class="inventoryActions"><button type="button" data-med>USE MEDKIT</button><button type="button" data-grenade>THROW GRENADE</button><button type="button" data-gloo>DEPLOY GLOO</button></div>';document.body.appendChild(inventoryPanel);
 function refreshInventory(){const e=document.getElementById('inventoryStats');if(e)e.textContent='MEDKITS '+medKits+' · GRENADES '+grenades+' · GLOO '+glooCount+' · RIFLE '+ammo+'/'+reserve+' · PISTOL '+pistolAmmo+'/'+pistolReserve+' · ARMOR '+armor}

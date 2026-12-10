@@ -69,7 +69,7 @@ function addSettingsUI() {
         <button data-tab="display">DISPLAY</button>
       </nav>
       <div class="mayuu-settings-page active" data-page="sensitivity">
-        ${[0,1,6].map(i=>fieldMarkup(fields[i])).join('')}
+        ${[0,1,5,6].map(i=>fieldMarkup(fields[i])).join('')}
         <label class="mayuu-setting"><span>Invert vertical look</span><input type="checkbox" data-setting="invertY" ${gameSettings.invertY?'checked':''}></label>
         <p class="mayuu-settings-note">Sensitivity changes are applied immediately. Touch and mouse input remain independently scaled by their device interaction.</p>
       </div>

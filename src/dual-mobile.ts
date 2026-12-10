@@ -1,18 +1,16 @@
 import QRCode from 'qrcode';
 import './dual-mobile.css';
-type Role = 'game' | 'controller';
 type Packet = { type:string; [key:string]:any };
-declare global { interface Window { __MAYUU_GAME__?: {start?:()=>void;shoot?:()=>void;reload?:()=>void}; __mayuuGameBooted?:boolean; __mayuuBattleRequested?:boolean } }
+declare global { interface Window { __MAYUU_GAME__?: {start?:()=>void;shoot?:()=>void;reload?:()=>void;applyControllerInput?:(input:any)=>void}; __mayuuGameBooted?:boolean; __mayuuBattleRequested?:boolean } }
 
-const API_BASE = (import.meta as any).env?.VITE_GAME_SERVER_URL || '';
-const wsBase = () => {
-  if (API_BASE) return API_BASE.replace(/^http/,'ws').replace(/\/$/,'') + '/ws';
-  const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  return protocol + '//' + location.host + '/ws';
+const API_BASE = String((import.meta as any).env?.VITE_GAME_SERVER_URL || '').trim().replace(/\/$/, '');
+const requireApiBase = () => {
+  if (!API_BASE) throw new Error('Realtime backend URL is not configured. Set VITE_GAME_SERVER_URL in the GitHub Pages build.');
+  return API_BASE;
 };
-const httpBase = () => API_BASE.replace(/\/$/,'');
+const wsBase = () => requireApiBase().replace(/^http/,'ws') + '/ws';
+const httpBase = () => requireApiBase();
 let gameSocket: WebSocket | null = null;
-let lastInput:any={};
 let gameToken = sessionStorage.getItem('mayuu.gameToken') || '';
 
 function send(socket:WebSocket|null, packet:Packet) {
@@ -28,13 +26,16 @@ function gameState() {
   return {hp:read('hp'),ammo:read('ammo'),kills:read('kills'),alive:read('alive'),time:read('time'),zone:read('zoneNotice'),map:map?.toDataURL('image/jpeg',.55)||''};
 }
 function connectGame(token:string) {
+  let endpoint:string;
+  try { endpoint=wsBase(); } catch (error:any) { say(error.message); return; }
   gameToken=token;sessionStorage.setItem('mayuu.gameToken',token);
   if(gameSocket && gameSocket.readyState< WebSocket.CLOSING) gameSocket.close();
-  const socket=new WebSocket(wsBase()+'?token='+encodeURIComponent(token));
+  const socket=new WebSocket(endpoint+'?token='+encodeURIComponent(token));
   gameSocket=socket;
   socket.onopen=()=>{if(gameSocket===socket)say('CONTROLLER LINK READY');};
   socket.onmessage=e=>{if(gameSocket!==socket)return;try{const p=JSON.parse(e.data);if(p.type==='input')applyRemoteInput(p.input);if(p.type==='controller-status')say(p.connected?'CONTROLLER CONNECTED':'CONTROLLER DISCONNECTED')}catch{}};
   socket.onclose=()=>{if(gameSocket!==socket)return;gameSocket=null;say('CONTROLLER LINK LOST · RECONNECTING');setTimeout(()=>{if(gameToken===token && !gameSocket)connectGame(token)},1800)};
+  socket.onerror=()=>{if(gameSocket===socket)say('BACKEND CONNECTION FAILED');};
 }
 function say(message:string){const el=document.getElementById('dualStatus');if(el)el.textContent=message}
 function makePanel(){
@@ -47,14 +48,14 @@ function makePanel(){
 async function createPairing(){
   try{
     say('CREATING SECURE SESSION…');
-    const res=await fetch(httpBase()+'/api/pair/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({origin:location.origin})});
-    if(!res.ok)throw new Error('Game server unavailable ('+res.status+'). Configure VITE_GAME_SERVER_URL.');
+    const res=await fetch(httpBase()+'/api/pair/create',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({})});
+    if(!res.ok){const detail=await res.json().catch(()=>({}));throw new Error(detail.error||'Pairing server error ('+res.status+').');}
     const data=await res.json();
     connectGame(data.gameToken);
     const url=new URL('./controller.html',location.href);url.searchParams.set('code',data.code);
-    const qr=document.getElementById('dualQr')!;
-    const qrImage=await QRCode.toDataURL(url.toString(),{width:220,margin:1,color:{dark:'#07131d',light:'#ffffff'}});
-    qr.innerHTML='<img alt="Controller pairing QR code" src="'+qrImage+'">';
+    const qr=QRCode.toDataURL(url.toString(),{width:220,margin:1,color:{dark:'#07131d',light:'#ffffff'}});
+    const qrImage=await qr;
+    document.getElementById('dualQr')!.innerHTML='<img alt="Controller pairing QR code" src="'+qrImage+'">';
     document.getElementById('dualCode')!.textContent='PAIR CODE  '+data.code;
     say('SCAN QR WITH PHONE 2 · EXPIRES IN 2 MINUTES');
   }catch(e:any){say(e.message||'PAIRING FAILED')}

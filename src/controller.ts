@@ -42,7 +42,7 @@ $('reload').addEventListener('click',()=>{input.reload=true;flush();setTimeout((
 $('loot').addEventListener('click',()=>{input.loot=true;flush();setTimeout(()=>input.loot=false,100)});
 $('crouch').addEventListener('click',()=>{input.crouch=true;flush();setTimeout(()=>input.crouch=false,100)});
 const look=$('lookPad');
-look.addEventListener('pointerdown',e=>{lookPointer=e.pointerId;look.setPointerCapture(e.pointerId);lastLook={x:e.clientX,y:e.clientY}});
+look.addEventListener('pointerdown',e=>{e.preventDefault();lookPointer=e.pointerId;look.setPointerCapture(e.pointerId);lastLook={x:e.clientX,y:e.clientY}});
 look.addEventListener('pointermove',e=>{if(e.pointerId!==lookPointer)return;const dx=e.clientX-lastLook.x,dy=e.clientY-lastLook.y;lastLook={x:e.clientX,y:e.clientY};input.aimDelta={x:dx*1.4,y:dy*1.4};flush();input.aimDelta=null});
 const endLook=()=>{lookPointer=null};look.addEventListener('pointerup',endLook);look.addEventListener('pointercancel',endLook);
 $('disconnect').addEventListener('click',()=>{clearInterval(moveInterval);socket?.close();location.href='./controller.html'});

@@ -471,13 +471,16 @@ document.getElementById('slotMelee')?.addEventListener('click',()=>selectWeapon(
 document.getElementById('slotMed')?.addEventListener('click',()=>{if(medKits>0&&hp<100){medKits--;hp=Math.min(100,hp+40);setText('hp',String(hp));document.getElementById('healthbar').style.width=hp+'%';say('MED KIT USED · '+medKits+' LEFT')}else say(medKits===0?'NO MED KITS':'HEALTH FULL')});
 const tracerMaterial=new THREE.LineBasicMaterial({color:0xffd98a,transparent:true,opacity:.9});
 function makeTracer(from,to){const geo=new THREE.BufferGeometry().setFromPoints([from,to]);const line=new THREE.Line(geo,tracerMaterial);scene.add(line);setTimeout(()=>{scene.remove(line);geo.dispose()},75)}
+const hitmarker=document.createElement('div');hitmarker.id='mayuuHitmarker';hitmarker.textContent='×';document.body.appendChild(hitmarker);
+function showHitmarker(){if(!gameSettings.showHitmarker)return;hitmarker.classList.remove('active');void hitmarker.offsetWidth;hitmarker.classList.add('active')}
+window.addEventListener('mayuu-settings-change',()=>{if(!gameSettings.showHitmarker)hitmarker.classList.remove('active')});
 function enhancedShoot(){
  if(!started||hp<=0||reloading||matchEnded)return;
  if(selectedWeapon==='MELEE'){
   const targets=bots.filter(b=>b.alive&&b.g.position.distanceTo(player.position)<3.2);
   if(!targets.length){say('NO TARGET IN MELEE RANGE');return}
   const target=targets.sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0];
-  target.hp-=65;if(target.hp<=0){target.alive=false;const p=target.g.position.clone();scene.remove(target.g);createWreck(p.x,p.z);kills++;setText('kills',String(kills));setText('alive',String(bots.filter(b=>b.alive).length+1));createLoot(p.x+1,p.z,'SUPPLY');say('ENEMY ELIMINATED · LOOT DROPPED')}else say('MELEE HIT');
+  showHitmarker();target.hp-=65;if(target.hp<=0){target.alive=false;const p=target.g.position.clone();scene.remove(target.g);createWreck(p.x,p.z);kills++;setText('kills',String(kills));setText('alive',String(bots.filter(b=>b.alive).length+1));createLoot(p.x+1,p.z,'SUPPLY');say('ENEMY ELIMINATED · LOOT DROPPED')}else say('MELEE HIT');
   return;
  }
  if(selectedWeapon==='PISTOL'){if(pistolAmmo<=0){say('PISTOL EMPTY · RELOAD');return}pistolAmmo--;recoilKick=Math.min(.13,recoilKick+.014)}
@@ -489,7 +492,7 @@ function enhancedShoot(){
  if(hits.length&&hits[0].distance<75){
   end.copy(hits[0].point);let node=hits[0].object;
   const bot=living.find(b=>{let p=node;while(p){if(p===b.g)return true;p=p.parent}return false});
-  if(bot){bot.hp-=selectedWeapon==='PISTOL'?34:45;if(bot.hp<=0){bot.alive=false;const p=bot.g.position.clone();scene.remove(bot.g);createWreck(p.x,p.z);createLoot(p.x+1,p.z,'AMMO');kills++;setText('kills',String(kills));setText('alive',String(bots.filter(b=>b.alive).length+1));say('ELIMINATION · SUPPLY DROPPED')}else say('HIT CONFIRMED')}
+  if(bot){showHitmarker();bot.hp-=selectedWeapon==='PISTOL'?34:45;if(bot.hp<=0){bot.alive=false;const p=bot.g.position.clone();scene.remove(bot.g);createWreck(p.x,p.z);createLoot(p.x+1,p.z,'AMMO');kills++;setText('kills',String(kills));setText('alive',String(bots.filter(b=>b.alive).length+1));say('ELIMINATION · SUPPLY DROPPED')}else say('HIT CONFIRMED')}
  }
  makeTracer(origin.clone().add(dir.clone().multiplyScalar(1.2)),end);
 }

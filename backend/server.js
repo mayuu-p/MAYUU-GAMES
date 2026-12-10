@@ -6,7 +6,7 @@ const PORT=Number(process.env.PORT||8787);
 const ORIGINS=(process.env.ALLOWED_ORIGINS||'').split(',').map(x=>x.trim()).filter(Boolean);
 const pairs=new Map(),sessions=new Map();
 const json=(res,status,data)=>{res.writeHead(status,{'content-type':'application/json','cache-control':'no-store','access-control-allow-origin':'*','access-control-allow-headers':'content-type'});res.end(JSON.stringify(data))};
-const cleanExpired=()=>{const now=Date.now();for(const [code,p] of pairs)if(p.expires<now&&!p.paired){pairs.delete(code);sessions.delete(p.gameToken);sessions.delete(p.controllerToken)}};
+const cleanExpired=()=>{const now=Date.now();for(const [code,p] of pairs){if(p.sessionExpires<now||(!p.paired&&p.expires<now)){pairs.delete(code);sessions.delete(p.gameToken);sessions.delete(p.controllerToken)}}};
 const server=http.createServer((req,res)=>{
  if(req.method==='OPTIONS'){res.writeHead(204,{'access-control-allow-origin':'*','access-control-allow-methods':'POST,GET,OPTIONS','access-control-allow-headers':'content-type'});return res.end()}
  const url=new URL(req.url,'http://localhost');
@@ -14,12 +14,13 @@ const server=http.createServer((req,res)=>{
  if(req.method==='POST'&&url.pathname==='/api/pair/create'){
   cleanExpired();let code;do{code=String(randomInt(100000,1000000))}while(pairs.has(code));
   const gameToken=randomBytes(32).toString('base64url'),controllerToken=randomBytes(32).toString('base64url');
-  const pair={code,gameToken,controllerToken,expires:Date.now()+120000,game:null,controller:null};
+  const now=Date.now();
+  const pair={code,gameToken,controllerToken,expires:now+120000,sessionExpires:now+8*60*60*1000,game:null,controller:null,paired:false};
   pairs.set(code,pair);sessions.set(gameToken,{pair,role:'game'});sessions.set(controllerToken,{pair,role:'controller'});
   return json(res,201,{code,gameToken,expiresAt:pair.expires});
  }
  if(req.method==='POST'&&url.pathname==='/api/pair/join'){
-  let body='';req.on('data',c=>body+=c);req.on('end',()=>{try{cleanExpired();const {code}=JSON.parse(body||'{}');const pair=pairs.get(String(code||''));if(!pair||pair.paired)return json(res,404,{error:'Pairing code is invalid, already used or expired'});pair.paired=true;return json(res,200,{controllerToken:pair.controllerToken})}catch{return json(res,400,{error:'Invalid request'})}});
+  let body='';req.on('data',c=>body+=c);req.on('end',()=>{try{cleanExpired();const {code}=JSON.parse(body||'{}');const pair=pairs.get(String(code||''));if(!pair||pair.paired||pair.expires<Date.now())return json(res,404,{error:'Pairing code is invalid, already used or expired'});pair.paired=true;return json(res,200,{controllerToken:pair.controllerToken})}catch{return json(res,400,{error:'Invalid request'})}});
   return;
  }
  return json(res,404,{error:'Not found'});
@@ -29,7 +30,7 @@ server.on('upgrade',(req,socket,head)=>{
  const origin=req.headers.origin;
  if(ORIGINS.length&&origin&&!ORIGINS.includes(origin)){socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');return socket.destroy()}
  const url=new URL(req.url,'http://localhost');if(url.pathname!=='/ws'){socket.destroy();return}
- const session=sessions.get(url.searchParams.get('token')||'');if(!session||(session.pair.expires<Date.now()&&!session.pair.paired)){socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');return socket.destroy()}
+ const session=sessions.get(url.searchParams.get('token')||'');if(!session||session.pair.sessionExpires<Date.now()){socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n');return socket.destroy()}
  wss.handleUpgrade(req,socket,head,ws=>wss.emit('connection',ws,session));
 });
 const send=(ws,data)=>{if(ws?.readyState===WebSocket.OPEN)ws.send(JSON.stringify(data))};

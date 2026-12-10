@@ -135,3 +135,21 @@ html,body{background:#8bb6c5!important}#game{position:fixed;inset:0;z-index:0;ov
 @keyframes mayuu-hit{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
 
 .freeLookButton{background:#304b62d9;border-color:#b5eaff88}.freeLookButton.active{background:#147b66;border-color:#a9ffdc;box-shadow:0 0 14px #39e0ae66}
+
+/* Additional functional traversal, inventory and survival HUD */
+@media(max-width:800px),(pointer:coarse){
+ .touchRight{max-height:58dvh;overflow-y:auto;overflow-x:hidden;padding:5px;scrollbar-width:thin}
+ .touchRight .moveAction{padding:8px 10px;font-size:9px;min-height:34px}
+ .touchLeft{flex-wrap:wrap;max-width:48vw;align-items:flex-end}
+ .touchLeft .moveAction{padding:8px 9px;font-size:8px}
+ .mobile{transform:scale(var(--mayuu-hud-scale,1));transform-origin:bottom center;opacity:var(--mayuu-hud-opacity,.92)}
+}
+#mayuuInventory{display:none;position:fixed;z-index:10010;right:18px;top:50%;transform:translateY(-50%);width:min(330px,88vw);padding:16px;border:1px solid #9beaff66;border-radius:16px;background:#071923f2;color:#eafaff;box-shadow:0 18px 60px #000b;font:12px system-ui;pointer-events:auto}
+#mayuuInventory.open{display:block}
+#mayuuInventory header{display:flex;justify-content:space-between;align-items:center;letter-spacing:.14em;font-size:14px;margin-bottom:12px}
+#mayuuInventory button{border:1px solid #9beaff66;border-radius:9px;background:#123447;color:#fff;padding:9px 10px;font-weight:800}
+#mayuuInventory .inventoryStats{line-height:1.9;color:#c9e5ee;padding:12px 0;border-top:1px solid #b5eaff22;border-bottom:1px solid #b5eaff22}
+#mayuuInventory .inventoryActions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:12px}
+#mayuuInventory .inventoryActions button:last-child{grid-column:1/-1}
+.vehicleButton.active,.autoLootButton.active{background:#147b66;border-color:#a9ffdc}
+.leftFireButton{z-index:8}

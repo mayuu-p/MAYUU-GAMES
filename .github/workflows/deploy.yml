@@ -2,7 +2,7 @@ name: Deploy MAYUU GAMES website
 
 on:
   push:
-    branches: [main]
+    branches: [main, feature/dual-mobile-controller]
   workflow_dispatch:
 
 permissions:
@@ -30,11 +30,14 @@ jobs:
         run: npm test
       - name: Build website
         run: npm run build
+      - name: Verify production build output
+        run: npm run verify
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: dist
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}

@@ -13,9 +13,7 @@ const wsBase = () => {
 const httpBase = () => API_BASE.replace(/\/$/,'');
 let gameSocket: WebSocket | null = null;
 let lastInput:any={};
-let lastFireAt=0;
 let gameToken = sessionStorage.getItem('mayuu.gameToken') || '';
-let stateTimer = 0;
 
 function send(socket:WebSocket|null, packet:Packet) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(packet));
@@ -37,7 +35,10 @@ function applyRemoteInput(input:any) {
   if(input.crouch&&!lastInput.crouch)trigger('crouchBtn');
   if(input.loot&&!lastInput.loot)trigger('interactBtn');
   if(input.aim&&!lastInput.aim)trigger('aimBtn');
-  if(input.fire&&performance.now()-lastFireAt>145){trigger('mobileFire');lastFireAt=performance.now();}
+  const remoteFire=document.getElementById('mobileFire');
+  if(!!input.fire!==!!lastInput.fire){
+    remoteFire?.dispatchEvent(new PointerEvent(input.fire?'pointerdown':'pointerup',{bubbles:true,pointerId:89,pointerType:'touch',isPrimary:true}));
+  }
   if(input.reload&&!lastInput.reload)trigger('reload');
   lastInput={...input};
   if (input.aimDelta && Number.isFinite(input.aimDelta.x) && Number.isFinite(input.aimDelta.y)) {
@@ -57,10 +58,12 @@ function gameState() {
 }
 function connectGame(token:string) {
   gameToken=token;sessionStorage.setItem('mayuu.gameToken',token);
-  gameSocket=new WebSocket(wsBase()+'?token='+encodeURIComponent(token));
-  gameSocket.onopen=()=>{say('CONTROLLER LINK READY');};
-  gameSocket.onmessage=e=>{try{const p=JSON.parse(e.data);if(p.type==='input')applyRemoteInput(p.input);if(p.type==='controller-status')say(p.connected?'CONTROLLER CONNECTED':'CONTROLLER DISCONNECTED')}catch{}};
-  gameSocket.onclose=()=>{say('CONTROLLER LINK LOST · RECONNECTING');setTimeout(()=>{if(gameToken)connectGame(gameToken)},1800)};
+  if(gameSocket && gameSocket.readyState< WebSocket.CLOSING) gameSocket.close();
+  const socket=new WebSocket(wsBase()+'?token='+encodeURIComponent(token));
+  gameSocket=socket;
+  socket.onopen=()=>{if(gameSocket===socket)say('CONTROLLER LINK READY');};
+  socket.onmessage=e=>{if(gameSocket!==socket)return;try{const p=JSON.parse(e.data);if(p.type==='input')applyRemoteInput(p.input);if(p.type==='controller-status')say(p.connected?'CONTROLLER CONNECTED':'CONTROLLER DISCONNECTED')}catch{}};
+  socket.onclose=()=>{if(gameSocket!==socket)return;gameSocket=null;say('CONTROLLER LINK LOST · RECONNECTING');setTimeout(()=>{if(gameToken===token && !gameSocket)connectGame(token)},1800)};
 }
 function say(message:string){const el=document.getElementById('dualStatus');if(el)el.textContent=message}
 function makePanel(){

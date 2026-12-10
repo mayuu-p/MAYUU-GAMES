@@ -6,6 +6,10 @@ const html = read('../index.html');
 const game = read('../src/main.ts');
 const css = read('../src/style.css');
 const vite = read('../vite.config.ts');
+const controller = read('../controller.html');
+const controllerLogic = read('../src/controller.ts');
+const relay = read('../backend/server.js');
+const dual = read('../src/dual-mobile.ts');
 
 const requiredIds = [
   'game', 'start', 'startBtn', 'minimapCanvas', 'compass',
@@ -30,5 +34,9 @@ for (const feature of [
 assert.ok(vite.includes("base: '/MAYUU-GAMES/'"), 'GitHub Pages base path is incorrect');
 assert.ok(css.includes('.joystick') && css.includes('.fire'), 'Mobile control styles are missing');
 assert.ok(html.includes('src/main.ts'), 'Game entry module is missing');
+assert.ok(controller.includes('src/controller.ts'), 'Controller entry module is missing');
+assert.ok(controllerLogic.includes("sessionStorage.setItem('mayuu.controllerToken'"), 'Controller reconnect persistence is missing');
+assert.ok(dual.includes("dispatchEvent(new PointerEvent(input.fire?'pointerdown':'pointerup'"), 'Remote fire must use pointer events');
+assert.ok(relay.includes('sessionExpires'), 'Relay session expiry is missing');
 
 console.log('MAYUU GAMES smoke tests passed: UI, gameplay entry points, mobile controls and Pages base path.');

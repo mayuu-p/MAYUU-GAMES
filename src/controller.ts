@@ -30,7 +30,8 @@ function bindStick(){
 }
 bindStick();
 function hold(id:string,key:string){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();input[key]=true;el.classList.add('pressed')});const off=()=>{input[key]=false;el.classList.remove('pressed')};['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,off))}
-hold('sprint','sprint');hold('fire','fire');hold('aim','aim');
+hold('sprint','sprint');hold('fire','fire');
+$('aim').addEventListener('click',()=>{input.aim=true;flush();setTimeout(()=>input.aim=false,100)});
 $('fire').addEventListener('pointerup',()=>input.fire=false);
 $('reload').addEventListener('click',()=>{input.reload=true;flush();setTimeout(()=>input.reload=false,100)});
 $('loot').addEventListener('click',()=>{input.loot=true;flush();setTimeout(()=>input.loot=false,100)});

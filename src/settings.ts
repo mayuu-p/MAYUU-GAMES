@@ -69,7 +69,7 @@ function addSettingsUI() {
         <button data-tab="display">DISPLAY</button>
       </nav>
       <div class="mayuu-settings-page active" data-page="sensitivity">
-        ${fields.slice(0,7).map(fieldMarkup).join('')}
+        ${[0,1,6].map(i=>fieldMarkup(fields[i])).join('')}
         <label class="mayuu-setting"><span>Invert vertical look</span><input type="checkbox" data-setting="invertY" ${gameSettings.invertY?'checked':''}></label>
         <p class="mayuu-settings-note">Sensitivity changes are applied immediately. Touch and mouse input remain independently scaled by their device interaction.</p>
       </div>
@@ -83,7 +83,7 @@ function addSettingsUI() {
         <label class="mayuu-setting"><span>Graphics preset</span><select data-setting="graphics"><option value="smooth">Smooth</option><option value="standard">Standard</option><option value="ultra">Ultra</option><option value="max">Max</option></select></label>
         ${fieldMarkup(fields[7])}
         <label class="mayuu-setting"><span>Adaptive render scale</span><input type="checkbox" data-setting="autoScale" ${gameSettings.autoScale?'checked':''}></label>
-        <p class="mayuu-settings-note">Preset changes adjust the render-resolution ceiling and antialiasing policy. Device performance still depends on GPU, memory and thermal limits.</p>
+        <p class="mayuu-settings-note">Preset changes adjust the render-resolution ceiling. Dedicated 2x, 4x and sniper sensitivity controls will become active when those scoped weapons are added. Device performance still depends on GPU, memory and thermal limits.</p>
       </div>
       <div class="mayuu-settings-page" data-page="display">
         <label class="mayuu-setting"><span>Colour filter</span><select data-setting="colorFilter"><option value="classic">Classic</option><option value="bright">Bright</option><option value="vivid">Vivid</option><option value="ocean">Ocean</option></select></label>

@@ -116,3 +116,10 @@ img,canvas,svg{
 
 /* Make the game viewport and fallback sky visible even before the first WebGL frame. */
 html,body{background:#8bb6c5!important}#game{position:fixed;inset:0;z-index:0;overflow:hidden;background:transparent!important;pointer-events:none}#game canvas{position:absolute!important;inset:0;width:100%!important;height:100%!important;display:block;pointer-events:auto}#game>canvas{position:fixed!important;inset:0;width:100vw!important;height:100dvh!important;z-index:1}#overlay{z-index:2}#mobile{z-index:3}
+
+/* Precision controls and responsive movement actions */
+.jumpButton{background:linear-gradient(145deg,#1a7894,#0b3448);border-color:#8beaff99;box-shadow:0 4px 14px #0008}
+.stanceButton{background:#243f50d9;border-color:#b7edff88}
+.aimButton.active{background:#b17a2bd9;border-color:#ffe09a;color:#fff5d8;box-shadow:0 0 14px #ffc75b55}
+.mobile .touchRight{gap:7px;align-items:flex-end}
+@media(max-width:800px),(pointer:coarse){.mobile .touchRight .moveAction{min-width:64px;min-height:34px;padding:8px 9px;font-size:9px}.mobile .touchRight .fire{width:66px;height:66px}}

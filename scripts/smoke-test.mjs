@@ -34,6 +34,8 @@ for (const feature of [
 assert.ok(vite.includes("base: '/MAYUU-GAMES/'"), 'GitHub Pages base path is incorrect');
 assert.ok(css.includes('.joystick') && css.includes('.fire'), 'Mobile control styles are missing');
 assert.ok(html.includes('src/main.ts'), 'Game entry module is missing');
+assert.ok(game.includes("import './dual-mobile';"), 'Second-screen controller must be bundled with the game entry');
+assert.ok(!html.includes('src/dual-mobile.ts'), 'Second-screen controller must not be loaded as a separate raw TypeScript module');
 assert.ok(controller.includes('src/controller.ts'), 'Controller entry module is missing');
 assert.ok(controllerLogic.includes("sessionStorage.setItem('mayuu.controllerToken'"), 'Controller reconnect persistence is missing');
 assert.ok(game.includes('function applyControllerInput(input:any)'), 'Direct remote game input bridge is missing');

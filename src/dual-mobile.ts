@@ -12,7 +12,7 @@ const wsBase = () => {
 };
 const httpBase = () => API_BASE.replace(/\/$/,'');
 let gameSocket: WebSocket | null = null;
-let lastInput:any={};
+let lastInput:any={};\nlet lastFireAt=0;
 let gameToken = sessionStorage.getItem('mayuu.gameToken') || '';
 let stateTimer = 0;
 
@@ -36,7 +36,7 @@ function applyRemoteInput(input:any) {
   if(input.crouch&&!lastInput.crouch)trigger('crouchBtn');
   if(input.loot&&!lastInput.loot)trigger('interactBtn');
   if(input.aim&&!lastInput.aim)trigger('aimBtn');
-  if(input.fire&&!lastInput.fire)trigger('mobileFire');
+  if(input.fire&&performance.now()-lastFireAt>145){trigger('mobileFire');lastFireAt=performance.now();}
   if(input.reload&&!lastInput.reload)trigger('reload');
   lastInput={...input};
   if (input.aimDelta && Number.isFinite(input.aimDelta.x) && Number.isFinite(input.aimDelta.y)) {
@@ -51,7 +51,7 @@ function applyRemoteInput(input:any) {
 }
 function gameState() {
   const read=(id:string)=>document.getElementById(id)?.textContent?.trim()||'';
-  return {hp:read('hp'),ammo:read('ammo'),kills:read('kills'),alive:read('alive'),time:read('time'),zone:read('zoneNotice')};
+  const map=document.getElementById('minimapCanvas') as HTMLCanvasElement|null;\n  return {hp:read('hp'),ammo:read('ammo'),kills:read('kills'),alive:read('alive'),time:read('time'),zone:read('zoneNotice'),map:map?.toDataURL('image/jpeg',.55)||''};
 }
 function connectGame(token:string) {
   gameToken=token;sessionStorage.setItem('mayuu.gameToken',token);
@@ -88,7 +88,7 @@ function installGameUi(){
   button.addEventListener('click',()=>{document.getElementById('dualMobilePanel')?.classList.add('open');if(gameToken)connectGame(gameToken)});
   document.body.appendChild(button);
   if(gameToken)connectGame(gameToken);
-  window.setInterval(()=>{if(gameSocket?.readyState===WebSocket.OPEN)send(gameSocket,{type:'state',state:gameState()})},250);
+  window.setInterval(()=>{if(gameSocket?.readyState===WebSocket.OPEN)send(gameSocket,{type:'state',state:gameState()})},1000);
 }
 if(document.getElementById('game')) {
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installGameUi,{once:true});else installGameUi();

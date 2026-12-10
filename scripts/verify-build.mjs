@@ -1,0 +1,11 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import assert from 'node:assert/strict';
+const required=['dist/index.html','dist/controller.html'];
+for(const file of required)assert.ok(existsSync(file),`Missing production output: ${file}`);
+const index=readFileSync('dist/index.html','utf8');
+const controller=readFileSync('dist/controller.html','utf8');
+assert.ok(/assets\\/[^"']+\\.js/.test(index),'Game bundle is not referenced by built index');
+assert.ok(/assets\\/[^"']+\\.js/.test(controller),'Controller bundle is not referenced by built controller page');
+const assets=readdirSync('dist/assets');
+assert.ok(assets.some(x=>x.endsWith('.js')),'No JavaScript bundles were emitted');
+console.log('Production build verified: game page, controller page and JS assets are present.');

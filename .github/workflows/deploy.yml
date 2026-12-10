@@ -26,8 +26,12 @@ jobs:
           node-version: 20
       - name: Install dependencies
         run: npm install
+      - name: Install realtime backend dependencies
+        run: npm install --prefix backend
       - name: Automated game smoke tests
         run: npm test
+      - name: Live Neon and WebSocket integration test
+        run: node scripts/realtime-smoke.mjs
       - name: Validate realtime backend syntax
         run: node --check backend/server.js
       - name: Build website

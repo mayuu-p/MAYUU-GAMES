@@ -53,8 +53,9 @@ assert.ok(joined.controllerToken, 'controller token missing');
 const game = await openSocket(created.gameToken);
 let controller;
 try {
+  const pairedWait = nextPacket(game, p => p.type === 'controller-status' && p.connected === true, 'controller pairing');
   controller = await openSocket(joined.controllerToken);
-  const paired = await nextPacket(game, p => p.type === 'controller-status' && p.connected === true, 'controller pairing');
+  const paired = await pairedWait;
   assert.equal(paired.connected, true);
 
   const inputWait = nextPacket(game, p => p.type === 'input', 'controller input relay');

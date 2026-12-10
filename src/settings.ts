@@ -5,6 +5,7 @@ export const DEFAULT_SETTINGS = {
   general: 100, redDot: 92, scope2x: 82, scope4x: 68, sniper: 42, freeLook: 100,
   adsFov: 48, hipFov: 68, renderScale: 85, autoScale: true,
   graphics: 'standard', colorFilter: 'classic', crosshair: 'plus',
+  invertY: false, showHitmarker: true, leftFireEnabled: true, runMode: 'hold',
 };
 function readSettings() {
   try {
@@ -75,7 +76,6 @@ function addSettingsUI() {
       <div class="mayuu-settings-page" data-page="controls">
         <label class="mayuu-setting"><span>Left fire button</span><input type="checkbox" data-setting="leftFireEnabled"></label>
         <label class="mayuu-setting"><span>Run button mode</span><select data-setting="runMode"><option value="hold">Hold to sprint</option><option value="toggle">Toggle sprint</option></select></label>
-        <label class="mayuu-setting"><span>Aim precision</span><select data-setting="aimPrecision"><option value="default">Default</option><option value="scope">Precise on scope</option><option value="full">Full control</option></select></label>
         <label class="mayuu-setting"><span>Show hitmarker</span><input type="checkbox" data-setting="showHitmarker" ${gameSettings.showHitmarker?'checked':''}></label>
         <p class="mayuu-settings-note">Only controls currently supported by the prototype are shown here. Additional Free Fire-style controls will be exposed when their gameplay systems are implemented.</p>
       </div>
@@ -117,7 +117,6 @@ function addSettingsUI() {
     Object.assign(gameSettings,DEFAULT_SETTINGS);saveGameSettings();sync();
   });
   sync();
-  modal.querySelector('[data-setting="aimPrecision"]').value=gameSettings.aimPrecision;
   modal.querySelector('[data-setting="runMode"]').value=gameSettings.runMode;
   modal.querySelector('[data-setting="graphics"]').value=gameSettings.graphics;
   modal.querySelector('[data-setting="colorFilter"]').value=gameSettings.colorFilter;

@@ -12,7 +12,8 @@ const wsBase = () => {
 };
 const httpBase = () => API_BASE.replace(/\/$/,'');
 let gameSocket: WebSocket | null = null;
-let lastInput:any={};\nlet lastFireAt=0;
+let lastInput:any={};
+let lastFireAt=0;
 let gameToken = sessionStorage.getItem('mayuu.gameToken') || '';
 let stateTimer = 0;
 
@@ -51,7 +52,8 @@ function applyRemoteInput(input:any) {
 }
 function gameState() {
   const read=(id:string)=>document.getElementById(id)?.textContent?.trim()||'';
-  const map=document.getElementById('minimapCanvas') as HTMLCanvasElement|null;\n  return {hp:read('hp'),ammo:read('ammo'),kills:read('kills'),alive:read('alive'),time:read('time'),zone:read('zoneNotice'),map:map?.toDataURL('image/jpeg',.55)||''};
+  const map=document.getElementById('minimapCanvas') as HTMLCanvasElement|null;
+  return {hp:read('hp'),ammo:read('ammo'),kills:read('kills'),alive:read('alive'),time:read('time'),zone:read('zoneNotice'),map:map?.toDataURL('image/jpeg',.55)||''};
 }
 function connectGame(token:string) {
   gameToken=token;sessionStorage.setItem('mayuu.gameToken',token);

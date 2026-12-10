@@ -539,8 +539,8 @@ function deployGloo(){
 function toggleAim(){aiming=!aiming;targetFov=aiming?gameSettings.adsFov:gameSettings.hipFov;aimButton.textContent=aiming?'AIM ON':'AIM';aimButton.classList.toggle('active',aiming);say(aiming?'AIMING · PRECISION SENSITIVITY':'THIRD-PERSON VIEW')}
 const freeLookButton=document.createElement('button');freeLookButton.className='moveAction freeLookButton';freeLookButton.id='freeLookBtn';freeLookButton.textContent='EYE';
 document.querySelector('.touchRight')?.insertBefore(freeLookButton,document.getElementById('mobileFire'));
-function beginFreeLook(e){e.preventDefault();if(!freeLookActive)freeLookMovementYaw=yaw;freeLookActive=true;freeLookButton.classList.add('active')}
-function endFreeLook(){freeLookActive=false;freeLookButton.classList.remove('active')}
+function beginFreeLook(e){e.preventDefault();if(!freeLookActive)freeLookMovementYaw=yaw;freeLookActive=true;dragging=true;dragPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{freeLookButton.setPointerCapture(e.pointerId)}catch{}freeLookButton.classList.add('active')}
+function endFreeLook(){freeLookActive=false;dragging=false;dragPointer=null;freeLookButton.classList.remove('active')}
 freeLookButton.addEventListener('pointerdown',beginFreeLook);['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>freeLookButton.addEventListener(ev,endFreeLook));
 const aimButton=document.createElement('button');aimButton.className='moveAction aimButton';aimButton.id='aimBtn';aimButton.textContent='AIM';document.querySelector('.touchRight')?.insertBefore(aimButton,document.getElementById('mobileFire'));aimButton.addEventListener('click',toggleAim);
 const interactButton=document.createElement('button');interactButton.className='moveAction interactButton';interactButton.id='interactBtn';interactButton.textContent='LOOT';document.querySelector('.touchRight')?.insertBefore(interactButton,aimButton);interactButton.addEventListener('click',pickupNearby);

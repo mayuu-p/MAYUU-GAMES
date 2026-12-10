@@ -328,8 +328,8 @@ function reload(){if(reloading||ammo===30||reserve<=0)return;reloading=true;say(
 function say(t:string){document.querySelector('#message')!.textContent=t}
 (document.querySelector('#fire') as HTMLButtonElement).onclick=null;(document.querySelector('#mobileFire') as HTMLButtonElement).onclick=null;(document.querySelector('#reload') as HTMLButtonElement).onclick=reload;
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='KeyR')enhancedReload()});document.addEventListener('keyup',e=>keys[e.code]=false);
-const stick=document.getElementById('joystick');const knob=document.getElementById('stickKnob');let stickPointer:number|null=null;if(stick&&knob){const resetStick=()=>{touchMove.x=0;touchMove.y=0;knob.style.transform='translate(0px,0px)';stickPointer=null};stick.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);function moveStick(e:PointerEvent){const r=stick!.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,len=Math.hypot(dx,dy)||1,k=Math.min(1,lim/len),x=dx*k,y=dy*k;touchMove.x=x/lim;touchMove.y=-y/lim;knob!.style.transform=`translate(${x}px,${y}px)`}}const sprintBtn=document.getElementById('sprintBtn');sprintBtn?.addEventListener('pointerdown',e=>{e.preventDefault();touchMove.sprint=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>sprintBtn?.addEventListener(ev,()=>touchMove.sprint=false));const crouchBtn=document.getElementById('crouchBtn');crouchBtn?.addEventListener('click',()=>{player.userData.crouching=!player.userData.crouching;crouchBtn.textContent=player.userData.crouching?'STAND':'CROUCH'});
-let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&started){if(e.button===2)toggleAim();else renderer.domElement.requestPointerLock?.()}else{dragging=true;lastX=e.clientX;lastY=e.clientY}});document.addEventListener('mousedown',e=>{if(document.pointerLockElement===renderer.domElement&&e.button===0)enhancedShoot()});document.addEventListener('pointerup',()=>dragging=false);document.addEventListener('pointermove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.003;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.003,-.65,.35)}else if(dragging){yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-lastY)*.004,-.65,.35);lastX=e.clientX;lastY=e.clientY}});
+const stick=document.getElementById('joystick');const knob=document.getElementById('stickKnob');let stickPointer:number|null=null;if(stick&&knob){const resetStick=()=>{touchMove.x=0;touchMove.y=0;knob.style.transform='translate(0px,0px)';stickPointer=null};stick.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);stick.addEventListener('lostpointercapture',resetStick);function moveStick(e:PointerEvent){const r=stick!.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,len=Math.hypot(dx,dy)||1,k=Math.min(1,lim/len),x=dx*k,y=dy*k;touchMove.x=x/lim;touchMove.y=-y/lim;knob!.style.transform=`translate(${x}px,${y}px)`}}const sprintBtn=document.getElementById('sprintBtn');sprintBtn?.addEventListener('pointerdown',e=>{e.preventDefault();touchMove.sprint=true;try{sprintBtn.setPointerCapture(e.pointerId)}catch{}});['pointerup','pointercancel','pointerleave','lostpointercapture'].forEach(ev=>sprintBtn?.addEventListener(ev,()=>touchMove.sprint=false));const crouchBtn=document.getElementById('crouchBtn');crouchBtn?.addEventListener('click',()=>{player.userData.crouching=!player.userData.crouching;crouchBtn.textContent=player.userData.crouching?'STAND':'CROUCH'});
+let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());let dragPointer:number|null=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&started){if(e.button===2)toggleAim();else renderer.domElement.requestPointerLock?.()}else if(started){dragging=true;dragPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}}});document.addEventListener('mousedown',e=>{if(document.pointerLockElement===renderer.domElement&&e.button===0)enhancedShoot()});document.addEventListener('pointerup',e=>{if(dragPointer===null||e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointercancel',e=>{if(dragPointer===null||e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointermove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.003;pitch=THREE.MathUtils.clamp(pitch-e.movementY*.003,-.65,.35)}else if(dragging){yaw-=(e.clientX-lastX)*.006;pitch=THREE.MathUtils.clamp(pitch-(e.clientY-lastY)*.004,-.65,.35);lastX=e.clientX;lastY=e.clientY}});
 function startGame(){
  if(started)return;
  started=true;
@@ -561,4 +561,37 @@ function updateEnemyCombat(dt){
 }
 const priorBattleSystems=updateBattleSystems;
 updateBattleSystems=function(dt){priorBattleSystems(dt);updateEnemyCombat(dt)};
+
+// Direct controller API: remote phone input updates the same state used by local gameplay.
+let remoteFireActive=false,remoteFireTimer:number|undefined;
+let remoteActionState:any={};
+function setRemoteFire(active:boolean){
+ if(active&&!remoteFireActive){
+  remoteFireActive=true;enhancedShoot();
+  remoteFireTimer=window.setInterval(()=>{if(remoteFireActive)enhancedShoot()},125);
+ }else if(!active&&remoteFireActive){
+  remoteFireActive=false;if(remoteFireTimer!==undefined)clearInterval(remoteFireTimer);remoteFireTimer=undefined;
+ }
+}
+function applyControllerInput(input:any){
+ if(!input||typeof input!=='object')return;
+ keys.KeyW=!!input.forward;keys.KeyS=!!input.back;keys.KeyA=!!input.left;keys.KeyD=!!input.right;
+ keys.ShiftLeft=!!input.sprint;
+ if(input.aimDelta&&Number.isFinite(input.aimDelta.x)&&Number.isFinite(input.aimDelta.y)){
+  yaw-=THREE.MathUtils.clamp(input.aimDelta.x,-160,160)*.003;
+  pitch=THREE.MathUtils.clamp(pitch-THREE.MathUtils.clamp(input.aimDelta.y,-160,160)*.003,-.65,.35);
+ }
+ setRemoteFire(!!input.fire);
+ if(input.reload&&!remoteActionState.reload)enhancedReload();
+ if(input.loot&&!remoteActionState.loot)pickupNearby();
+ if(input.aim&&!remoteActionState.aim)toggleAim();
+ if(input.crouch&&!remoteActionState.crouch){
+  player.userData.crouching=!player.userData.crouching;
+  const button=document.getElementById('crouchBtn');if(button)button.textContent=player.userData.crouching?'STAND':'CROUCH';
+ }
+ remoteActionState={...input};
+}
+(window as any).__MAYUU_GAME__={applyControllerInput,stopRemoteFire:()=>setRemoteFire(false)};
+window.addEventListener('blur',()=>{keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=keys.ShiftLeft=false;setRemoteFire(false)});
+
 

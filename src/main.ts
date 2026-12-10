@@ -278,7 +278,7 @@ soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)
 },undefined,(err)=>console.warn('Rigged soldier model unavailable; procedural soldier fallback active.',err));
 
 
-let yaw=0,pitch=-.48,targetYaw=0,targetPitch=-.48,targetFov=gameSettings.hipFov,freeLookActive=false,freeLookMovementYaw=0,verticalVelocity=0,recoilKick=0,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
+let yaw=0,pitch=-.08,targetYaw=0,targetPitch=-.08,targetFov=gameSettings.hipFov,freeLookActive=false,freeLookMovementYaw=0,verticalVelocity=0,recoilKick=0,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
 function updateCamera(dt=1){
  yaw=THREE.MathUtils.damp(yaw,targetYaw,18,Math.max(0,dt));pitch=THREE.MathUtils.damp(pitch,targetPitch,18,Math.max(0,dt));camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,14,Math.max(0,dt));camera.updateProjectionMatrix();
  const stance=player.userData.swimming?.82:(player.userData.prone?.62:(player.userData.crouching?1.08:1.55));const target=new THREE.Vector3(player.position.x,player.position.y+stance,player.position.z);
@@ -297,7 +297,7 @@ function updateCamera(dt=1){
   desired.copy(target).addScaledVector(direction,safeDistance);
  }
  camera.position.lerp(desired,1-Math.exp(-14*dt));
- camera.lookAt(target.clone().add(lookDir.multiplyScalar(1.2)).add(new THREE.Vector3(0,-.7,0)));
+ camera.lookAt(target.clone().add(lookDir.multiplyScalar(10)).add(new THREE.Vector3(0,1.2,0)));
 }
 let nearbyObstacles:THREE.Box3[]=obstacles;let obstacleRefreshAt=0;const moveVelocity=new THREE.Vector3();let streamRefreshAt=0;
 function updateWorldStreaming(now:number){if(now<streamRefreshAt)return;streamRefreshAt=now+350;const radiusSq=145*145;for(const group of [mapGroup,detailGroup]){for(const object of group.children){const p=object.position;const dx=p.x-player.position.x,dz=p.z-player.position.z;object.visible=dx*dx+dz*dz<radiusSq;}}}function refreshNearbyObstacles(now:number){if(now<obstacleRefreshAt)return;obstacleRefreshAt=now+180;nearbyObstacles=obstacles.filter(box=>{const cx=(box.min.x+box.max.x)*.5,cz=(box.min.z+box.max.z)*.5;return Math.abs(cx-player.position.x)<13&&Math.abs(cz-player.position.z)<13})}
@@ -383,7 +383,10 @@ sprintBtn?.addEventListener('pointerdown',e=>{e.preventDefault();if(gameSettings
 const proneBtn=document.createElement('button');proneBtn.className='moveAction stanceButton';proneBtn.id='proneBtn';proneBtn.textContent='PRONE';document.querySelector('.touchRight')?.insertBefore(proneBtn,document.getElementById('mobileFire'));proneBtn.addEventListener('click',toggleProne);
 const jumpBtn=document.createElement('button');jumpBtn.className='moveAction jumpButton';jumpBtn.id='jumpBtn';jumpBtn.textContent='JUMP';document.querySelector('.touchRight')?.insertBefore(jumpBtn,proneBtn);jumpBtn.addEventListener('pointerdown',e=>{e.preventDefault();jumpPlayer()});
 const parachuteButton=document.createElement('button');parachuteButton.className='moveAction parachuteButton';parachuteButton.id='parachuteBtn';parachuteButton.textContent='CHUTE';parachuteButton.style.display='none';document.querySelector('.touchRight')?.appendChild(parachuteButton);parachuteButton.addEventListener('click',deployParachute);
-let dragging=false,lastX=0,lastY=0;renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());let dragPointer:number|null=null;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&started){if(e.button===2)toggleAim();else renderer.domElement.requestPointerLock?.()}else if(started){dragging=true;dragPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}}});document.addEventListener('mousedown',e=>{if(document.pointerLockElement===renderer.domElement&&e.button===0)enhancedShoot()});document.addEventListener('pointerup',e=>{if(dragPointer===null||e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointercancel',e=>{if(dragPointer===null||e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointermove',e=>{const sensitivity=(freeLookActive?gameSettings.freeLook:(aiming?gameSettings.redDot:gameSettings.general))/100*(aiming?.00145:.00235);if(document.pointerLockElement===renderer.domElement){targetYaw-=e.movementX*sensitivity;targetPitch=THREE.MathUtils.clamp(targetPitch-e.movementY*sensitivity*(gameSettings.invertY?-1:1),-.65,.35)}else if(dragging){const touchSensitivity=(freeLookActive?gameSettings.freeLook:(aiming?gameSettings.redDot:gameSettings.general))/100*(aiming?.0022:.0036);targetYaw-=(e.clientX-lastX)*touchSensitivity;targetPitch=THREE.MathUtils.clamp(targetPitch-(e.clientY-lastY)*touchSensitivity*.72*(gameSettings.invertY?-1:1),-.65,.35);lastX=e.clientX;lastY=e.clientY}});
+let dragging=false,lastX=0,lastY=0;let dragPointer:number|null=null;
+const touchLookPad=document.createElement('div');touchLookPad.id='touchLookPad';touchLookPad.setAttribute('aria-label','Drag to rotate camera and aim');document.body.appendChild(touchLookPad);
+touchLookPad.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();dragging=true;dragPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{touchLookPad.setPointerCapture(e.pointerId)}catch{}});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&started){if(e.button===2)toggleAim();else renderer.domElement.requestPointerLock?.()}else if(started){dragging=true;dragPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}}});document.addEventListener('mousedown',e=>{if(document.pointerLockElement===renderer.domElement&&e.button===0)enhancedShoot()});document.addEventListener('pointerup',e=>{if(dragPointer!==null&&e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointercancel',e=>{if(dragPointer!==null&&e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointermove',e=>{const sensitivity=(freeLookActive?gameSettings.freeLook:(aiming?gameSettings.redDot:gameSettings.general))/100*(aiming?.00145:.00235);if(document.pointerLockElement===renderer.domElement){targetYaw-=e.movementX*sensitivity;targetPitch=THREE.MathUtils.clamp(targetPitch-e.movementY*sensitivity*(gameSettings.invertY?-1:1),-.65,.35)}else if(dragging&&(dragPointer===null||e.pointerId===dragPointer)){const touchSensitivity=(freeLookActive?gameSettings.freeLook:(aiming?gameSettings.redDot:gameSettings.general))/100*(aiming?.0022:.0036);targetYaw-=(e.clientX-lastX)*touchSensitivity;targetPitch=THREE.MathUtils.clamp(targetPitch-(e.clientY-lastY)*touchSensitivity*.72*(gameSettings.invertY?-1:1),-.65,.35);lastX=e.clientX;lastY=e.clientY}});
 function startGame(){
  if(started)return;
  started=true;
@@ -487,13 +490,36 @@ function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=
  b.g.userData.moving=Math.abs(dx)+Math.abs(dz)>.002;
  b.g.userData.moveSpeed=b.g.userData.moving?speed*3:0;
  b.g.rotation.y=Math.atan2(-(player.position.x-b.g.position.x),-(player.position.z-b.g.position.z));
-}updateCamera(dt)}try{renderer.render(scene,camera);if(!((window as any).__mayuuFirstFrame)){(window as any).__mayuuFirstFrame=true;graphicsStatus('3D WORLD RENDERED')} }catch(error){console.error('MAYUU GAMES render failure:',error);graphicsStatus('3D RENDER ERROR · '+String(error?.message||error).slice(0,70),true);}}
+}if(aiming&&gameSettings.aimAssist)applyAimAssist(dt);if(aiming&&!vehicleState.driving)player.rotation.y=yaw;updateCamera(dt)}try{renderer.render(scene,camera);if(!((window as any).__mayuuFirstFrame)){(window as any).__mayuuFirstFrame=true;graphicsStatus('3D WORLD RENDERED')} }catch(error){console.error('MAYUU GAMES render failure:',error);graphicsStatus('3D RENDER ERROR · '+String(error?.message||error).slice(0,70),true);}}
 updateCamera();tick();addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,.9))});
 
 // ===== MAYUU GAMES: playable battle-royale systems =====
 let selectedWeapon='RIFLE';
 let pistolAmmo=12,pistolReserve=48,armor=50,glooCount=2;
+
 let aiming=false,safeZoneElapsed=0,zoneDamageClock=0,matchEnded=false;
+function applyAimAssist(dt:number){
+ if(!gameSettings.aimAssist||!aiming||!started||vehicleState.driving)return;
+ const stance=player.userData.prone?.62:(player.userData.crouching?1.08:1.55);
+ let best:any=null,bestScore=Infinity,bestYaw=0,bestPitch=0;
+ for(const bot of bots){
+  if(!bot.alive)continue;
+  const dx=bot.g.position.x-player.position.x,dz=bot.g.position.z-player.position.z;
+  const distance=Math.hypot(dx,dz);if(distance<2.5||distance>55)continue;
+  const desiredYaw=Math.atan2(-dx,-dz);
+  const yawError=Math.atan2(Math.sin(desiredYaw-targetYaw),Math.cos(desiredYaw-targetYaw));
+  const desiredPitch=Math.asin(THREE.MathUtils.clamp((bot.g.position.y+1.28-(player.position.y+stance+1.2))/10,-.8,.8));
+  const pitchError=desiredPitch-targetPitch;
+  if(Math.abs(yawError)>.19||Math.abs(pitchError)>.24)continue;
+  const score=Math.hypot(yawError,pitchError*.8)+distance*.00045;
+  if(score<bestScore){best=bot;bestScore=score;bestYaw=yawError;bestPitch=pitchError}
+ }
+ if(best){
+  const pull=Math.min(.22,dt*3.8);
+  targetYaw+=bestYaw*pull;
+  targetPitch=THREE.MathUtils.clamp(targetPitch+bestPitch*pull,-.65,.35);
+ }
+}
 const glooWalls=[];
 const hudAmmo=document.getElementById('ammo');
 const ammoLine=document.querySelector('.ammoLine');
@@ -544,7 +570,7 @@ document.querySelector('.touchLeft')?.appendChild(leftFireButton);
 function syncLeftFire(){leftFireButton.style.display=gameSettings.leftFireEnabled?'grid':'none'}
 syncLeftFire();window.addEventListener('mayuu-settings-change',syncLeftFire);fireButtons.push(leftFireButton);
 let firingPointer=false,fireLoop:number|undefined,lastShotAt=0;
-function beginFiring(event:PointerEvent){event.preventDefault();if(firingPointer)return;firingPointer=true;const now=performance.now();if(now-lastShotAt>110){enhancedShoot();lastShotAt=now}fireLoop=window.setInterval(()=>{if(firingPointer&&performance.now()-lastShotAt>=125){enhancedShoot();lastShotAt=performance.now()}},30)}
+function beginFiring(event:PointerEvent){event.preventDefault();if(firingPointer)return;firingPointer=true;const firingElement=event.currentTarget as HTMLElement;if(firingElement.id!=='leftFireBtn'){dragging=true;dragPointer=event.pointerId;lastX=event.clientX;lastY=event.clientY;try{firingElement.setPointerCapture(event.pointerId)}catch{}}const now=performance.now();if(now-lastShotAt>110){enhancedShoot();lastShotAt=now}fireLoop=window.setInterval(()=>{if(firingPointer&&performance.now()-lastShotAt>=125){enhancedShoot();lastShotAt=performance.now()}},30)}
 function stopFiring(){firingPointer=false;if(fireLoop!==undefined){clearInterval(fireLoop);fireLoop=undefined}}
 fireButtons.forEach(button=>{button.onclick=null;button.addEventListener('pointerdown',beginFiring);button.addEventListener('pointerup',stopFiring);button.addEventListener('pointercancel',stopFiring);button.addEventListener('pointerleave',stopFiring);button.addEventListener('contextmenu',e=>e.preventDefault())});
 window.addEventListener('blur',stopFiring);

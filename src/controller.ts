@@ -7,10 +7,12 @@ function status(t:string){$('pairStatus').textContent=t;$('connection').textCont
 function send(type:string,extra:any={}){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...extra}))}
 function flush(){send('input',{input})}
 function connect(t:string){
- token=t;socket=new WebSocket(wsBase()+'?token='+encodeURIComponent(token));
- socket.onopen=()=>{$('connectScreen').setAttribute('hidden','');$('controllerScreen').removeAttribute('hidden');$('connection').textContent='● CONNECTED';$('liveBadge').textContent='● LIVE';moveInterval=window.setInterval(flush,50)};
- socket.onmessage=e=>{try{const p=JSON.parse(e.data);if(p.type==='state')render(p.state);if(p.type==='controller-status')$('liveBadge').textContent=p.connected?'● CONTROLLER ACTIVE':'● WAITING'}catch{}};
- socket.onclose=()=>{$('liveBadge').textContent='● DISCONNECTED';$('connection').textContent='RECONNECTING';clearInterval(moveInterval)};
+ token=t;sessionStorage.setItem('mayuu.controllerToken',token);
+ if(socket && socket.readyState<WebSocket.CLOSING)socket.close();
+ const active=new WebSocket(wsBase()+'?token='+encodeURIComponent(token));socket=active;
+ active.onopen=()=>{if(socket!==active)return;$('connectScreen').setAttribute('hidden','');$('controllerScreen').removeAttribute('hidden');$('connection').textContent='● CONNECTED';$('liveBadge').textContent='● LIVE';clearInterval(moveInterval);moveInterval=window.setInterval(flush,50)};
+ active.onmessage=e=>{if(socket!==active)return;try{const p=JSON.parse(e.data);if(p.type==='state')render(p.state);if(p.type==='controller-status')$('liveBadge').textContent=p.connected?'● CONTROLLER ACTIVE':'● WAITING'}catch{}};
+ active.onclose=()=>{if(socket!==active)return;socket=null;$('liveBadge').textContent='● DISCONNECTED';$('connection').textContent='LINK LOST';clearInterval(moveInterval)};
 }
 function render(s:any){for(const id of ['hp','ammo','kills','alive','time','zone'])if(s[id]!==undefined)$(id).textContent=String(s[id]);if(s.map){const map=$('miniMap') as HTMLImageElement;if(map.src!==s.map)map.src=s.map;}const hp=parseInt(s.hp,10)||0;$('healthFill').style.width=Math.max(0,Math.min(100,hp))+'%'}
 async function pair(){
@@ -19,7 +21,10 @@ async function pair(){
  try{status('VERIFYING PAIRING CODE…');const r=await fetch(httpBase()+'/api/pair/join',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Pairing failed');connect(d.controllerToken)}catch(e:any){status(e.message||'Cannot reach game server.')}
 }
 $('pairButton').addEventListener('click',pair);
-const params=new URLSearchParams(location.search);const code=params.get('code');if(code){($('pairCode') as HTMLInputElement).value=code;$('pairCode').focus()}
+const params=new URLSearchParams(location.search);const code=params.get('code');
+const savedControllerToken=sessionStorage.getItem('mayuu.controllerToken');
+if(savedControllerToken)connect(savedControllerToken);
+else if(code){($('pairCode') as HTMLInputElement).value=code;}
 function bindStick(){
  const pad=$('moveStick'),knob=$('moveKnob');
  const update=(e:PointerEvent)=>{const r=pad.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),lim=r.width*.34,len=Math.hypot(dx,dy)||1,k=Math.min(1,lim/len),x=dx*k,y=dy*k;input.forward=Math.max(0,-y/lim)>.18;input.back=Math.max(0,y/lim)>.18;input.left=Math.max(0,-x/lim)>.18;input.right=Math.max(0,x/lim)>.18;knob.style.transform=`translate(${x}px,${y}px)`};
@@ -29,7 +34,7 @@ function bindStick(){
  pad.addEventListener('pointerup',reset);pad.addEventListener('pointercancel',reset);
 }
 bindStick();
-function hold(id:string,key:string){const el=$(id);el.addEventListener('pointerdown',e=>{e.preventDefault();input[key]=true;el.classList.add('pressed')});const off=()=>{input[key]=false;el.classList.remove('pressed')};['pointerup','pointercancel','pointerleave'].forEach(ev=>el.addEventListener(ev,off))}
+function hold(id:string,key:string){const el=$(id);let activePointer:number|null=null;el.addEventListener('pointerdown',e=>{e.preventDefault();activePointer=e.pointerId;el.setPointerCapture?.(e.pointerId);input[key]=true;el.classList.add('pressed')});const off=(e?:PointerEvent)=>{if(e&&activePointer!==null&&e.pointerId!==activePointer)return;activePointer=null;input[key]=false;el.classList.remove('pressed')};['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,off as EventListener));}
 hold('sprint','sprint');hold('fire','fire');
 $('aim').addEventListener('click',()=>{input.aim=true;flush();setTimeout(()=>input.aim=false,100)});
 $('fire').addEventListener('pointerup',()=>input.fire=false);

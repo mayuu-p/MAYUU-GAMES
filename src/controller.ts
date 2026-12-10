@@ -1,18 +1,20 @@
-const API_BASE=(import.meta as any).env?.VITE_GAME_SERVER_URL||'';
-const httpBase=()=>API_BASE.replace(/\/$/,'');
-const wsBase=()=>API_BASE?API_BASE.replace(/^http/,'ws').replace(/\/$/,'')+'/ws':(location.protocol==='https:'?'wss:':'ws:')+'//'+location.host+'/ws';
+const API_BASE=String((import.meta as any).env?.VITE_GAME_SERVER_URL||'').trim().replace(/\/$/,'');
+const httpBase=()=>{if(!API_BASE)throw new Error('Realtime backend URL is not configured. The game owner must set VITE_GAME_SERVER_URL.');return API_BASE};
+const wsBase=()=>httpBase().replace(/^http/,'ws')+'/ws';
 let socket:WebSocket|null=null,token='',input:any={},movePointer:number|null=null,lookPointer:number|null=null,lastLook={x:0,y:0},moveInterval=0;
 const $=(id:string)=>document.getElementById(id)!;
 function status(t:string){$('pairStatus').textContent=t;$('connection').textContent=t.toUpperCase().slice(0,24)}
 function send(type:string,extra:any={}){if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({type,...extra}))}
 function flush(){send('input',{input})}
 function connect(t:string){
+ let endpoint:string;try{endpoint=wsBase()}catch(e:any){status(e.message);return}
  token=t;sessionStorage.setItem('mayuu.controllerToken',token);
  if(socket && socket.readyState<WebSocket.CLOSING)socket.close();
- const active=new WebSocket(wsBase()+'?token='+encodeURIComponent(token));socket=active;
+ const active=new WebSocket(endpoint+'?token='+encodeURIComponent(token));socket=active;
  active.onopen=()=>{if(socket!==active)return;$('connectScreen').setAttribute('hidden','');$('controllerScreen').removeAttribute('hidden');$('connection').textContent='● CONNECTED';$('liveBadge').textContent='● LIVE';clearInterval(moveInterval);moveInterval=window.setInterval(flush,50)};
  active.onmessage=e=>{if(socket!==active)return;try{const p=JSON.parse(e.data);if(p.type==='state')render(p.state);if(p.type==='controller-status')$('liveBadge').textContent=p.connected?'● CONTROLLER ACTIVE':'● WAITING'}catch{}};
  active.onclose=()=>{if(socket!==active)return;socket=null;$('liveBadge').textContent='● DISCONNECTED';$('connection').textContent='LINK LOST';clearInterval(moveInterval)};
+ active.onerror=()=>{if(socket===active)status('BACKEND CONNECTION FAILED')};
 }
 function render(s:any){for(const id of ['hp','ammo','kills','alive','time','zone'])if(s[id]!==undefined)$(id).textContent=String(s[id]);if(s.map){const map=$('miniMap') as HTMLImageElement;if(map.src!==s.map)map.src=s.map;}const hp=parseInt(s.hp,10)||0;$('healthFill').style.width=Math.max(0,Math.min(100,hp))+'%'}
 async function pair(){

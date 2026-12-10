@@ -580,7 +580,18 @@ function enhancedReload(){
  if(selectedWeapon==='MELEE'){say('MELEE READY');return}
  if(ammo>=30||reserve<=0)return;reloading=true;say('RELOADING RIFLE');setTimeout(()=>{const n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;refreshAmmo();say('RIFLE READY')},1250);
 }
+
 document.getElementById('reload').onclick=enhancedReload;
+// Dedicated landscape HUD actions, wired to the same combat and healing functions.
+const reloadHudButton=document.createElement('button');
+reloadHudButton.className='moveAction reloadHudButton';reloadHudButton.id='reloadHudBtn';reloadHudButton.textContent='↻ RELOAD';
+document.querySelector('.touchRight')?.appendChild(reloadHudButton);
+reloadHudButton.addEventListener('pointerdown',e=>{e.preventDefault();enhancedReload()});
+const medHudButton=document.createElement('button');
+medHudButton.className='moveAction medHudButton';medHudButton.id='medHudBtn';medHudButton.textContent='✚ MED · '+medKits;
+document.querySelector('.touchLeft')?.appendChild(medHudButton);
+medHudButton.addEventListener('pointerdown',e=>{e.preventDefault();document.getElementById('slotMed')?.click()});
+
 document.addEventListener('keydown',e=>{if(e.code==='Digit1')selectWeapon('RIFLE');if(e.code==='Digit2')selectWeapon('PISTOL');if(e.code==='Digit3')selectWeapon('MELEE');if(e.code==='KeyE'){if(player.position.distanceTo(jeep.position)<5.5||vehicleState.driving)enterOrExitVehicle();else pickupNearby()}if(e.code==='KeyF')throwGrenade();if(e.code==='KeyG')deployGloo();if(e.code==='KeyQ')toggleAim()});
 function pickupNearby(){
  const item=lootItems.filter(x=>!x.taken).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position))[0];
@@ -648,7 +659,7 @@ inventoryPanel.querySelector('[data-grenade]')?.addEventListener('click',()=>{th
 inventoryPanel.querySelector('[data-gloo]')?.addEventListener('click',()=>{deployGloo();refreshInventory()});
 function updateBattleSystems(dt){
  if(!started||hp<=0||matchEnded)return;
- updateThrownGrenades(dt);grenadeButton.textContent='GREN · '+grenades;refreshInventory();
+ updateThrownGrenades(dt);grenadeButton.textContent='GREN · '+grenades;medHudButton.textContent='✚ MED · '+medKits;reloadHudButton.textContent=reloading?'RELOADING…':'↻ RELOAD';refreshInventory();
  safeZoneElapsed+=dt;
  const shrinkStart=22,shrinkDuration=190;
  if(safeZoneElapsed>shrinkStart){zoneRadius=Math.max(18,72-Math.min(54,(safeZoneElapsed-shrinkStart)/shrinkDuration*54));zoneRing.scale.setScalar(zoneRadius/72)}

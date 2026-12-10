@@ -123,3 +123,9 @@ html,body{background:#8bb6c5!important}#game{position:fixed;inset:0;z-index:0;ov
 .aimButton.active{background:#b17a2bd9;border-color:#ffe09a;color:#fff5d8;box-shadow:0 0 14px #ffc75b55}
 .mobile .touchRight{gap:7px;align-items:flex-end}
 @media(max-width:800px),(pointer:coarse){.mobile .touchRight .moveAction{min-width:64px;min-height:34px;padding:8px 9px;font-size:9px}.mobile .touchRight .fire{width:66px;height:66px}}
+
+/* Additional functional battle controls */
+.leftFireButton{display:grid;place-items:center;position:absolute;left:148px;bottom:116px;width:58px;height:58px;border-radius:50%;font-size:10px;background:#9d382dcc;border:1px solid #ffd1c8aa;z-index:7;pointer-events:auto;touch-action:none}
+.autoRunButton{background:#17465bdc;border-color:#a3eaff88}
+.autoRunButton.active,.sprintBtn.active{background:#147b66;border-color:#a9ffdc}
+@media(max-width:800px),(pointer:coarse){.leftFireButton{left:132px;bottom:112px;width:54px;height:54px}.touchLeft{position:relative}.autoRunButton{font-size:8px;padding:8px 9px}}

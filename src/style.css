@@ -159,3 +159,76 @@ html,body{background:#8bb6c5!important}#game{position:fixed;inset:0;z-index:0;ov
 /* Dedicated mobile camera-look surface; HUD buttons stay above it. */
 #touchLookPad{display:none;position:fixed;right:12vw;top:18vh;bottom:22vh;width:42vw;z-index:3;pointer-events:auto;touch-action:none;background:transparent;user-select:none;-webkit-user-select:none}
 @media(max-width:800px),(pointer:coarse){#touchLookPad{display:block}}
+
+/* Landscape combat HUD: reference-inspired placement with every control kept clickable. */
+#mobile.mobile{display:block!important;position:fixed;inset:0;width:100vw;height:100dvh;z-index:40;pointer-events:none;transform:none!important;opacity:1!important}
+#mobile .touchLeft,#mobile .touchRight{display:contents!important}
+#mobile button{position:absolute;z-index:42;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 3px 12px #0008}
+#mobile .moveAction{min-width:54px;min-height:42px;padding:8px 10px;border-radius:13px;background:rgba(7,22,31,var(--mayuu-hud-opacity,.92));border:1px solid #d0f4ff88;color:#effbff;font:900 10px/1.1 system-ui;letter-spacing:.06em;backdrop-filter:blur(5px)}
+#mobile .moveAction.active{background:#146b60;border-color:#a9ffdc}
+#mobile .joystick{position:absolute;left:2.5vw;bottom:5vh;width:clamp(112px,13vw,190px);height:clamp(112px,13vw,190px);z-index:43;pointer-events:auto;touch-action:none}
+#mobile .stickKnob{width:clamp(42px,4.2vw,62px);height:clamp(42px,4.2vw,62px)}
+#mobile #sprintBtn{left:17vw;bottom:43vh;min-width:62px;min-height:58px;border-radius:50%;background:#17232bbd}
+#mobile #autoRunBtn{left:17.5vw;bottom:33vh}
+#mobile #autoLootBtn{left:2.8vw;bottom:27vh}
+#mobile #medHudBtn{left:2.8vw;bottom:39vh;min-width:68px;min-height:56px}
+#mobile #leftFireBtn{left:25vw;bottom:8vh;width:clamp(54px,5vw,72px);height:clamp(54px,5vw,72px);border-radius:50%;font-size:10px}
+#mobile #mobileFire{right:13vw;bottom:10vh;width:clamp(82px,8vw,116px);height:clamp(82px,8vw,116px);border-radius:50%;font-size:13px;background:rgba(159,48,39,.86);border:2px solid #ffd0c6;z-index:48}
+#mobile #aimBtn{right:5vw;bottom:29vh;min-width:70px;min-height:58px;border-radius:50%;background:#1b5065e8}
+#mobile #jumpBtn{right:5vw;bottom:11vh;min-width:72px;min-height:64px;border-radius:50%;background:#315b6fe8}
+#mobile #crouchBtn{right:5vw;bottom:3vh;min-width:68px;min-height:40px}
+#mobile #proneBtn{right:16vw;bottom:3vh;min-width:66px;min-height:40px}
+#mobile #glooBtn{right:24vw;bottom:11vh;min-width:58px;min-height:54px;border-radius:50%}
+#mobile #grenadeBtn{right:5vw;bottom:44vh;min-width:68px;min-height:48px}
+#mobile #reloadHudBtn{right:15vw;bottom:27vh;min-width:72px;min-height:48px}
+#mobile #interactBtn{right:25vw;bottom:26vh;min-width:62px}
+#mobile #freeLookBtn{right:16vw;bottom:43vh;min-width:54px;min-height:48px}
+#mobile #swimBtn{right:24vw;bottom:35vh}
+#mobile #parachuteBtn{right:5vw;bottom:55vh}
+#mobile #inventoryBtn{right:2vw;top:46vh;min-width:58px}
+#mobile #autoLootBtn{font-size:8px;min-height:34px}
+#mobile .leftFireButton{background:rgba(165,44,37,.78)}
+/* Match-style top HUD: minimap, compass, squad stats and weapon/loadout stack. */
+#overlay{padding:12px;background:linear-gradient(180deg,#02070a88,transparent 20%,transparent 75%,#02070a55)}
+#overlay .brand{position:fixed;left:1.8vw;top:1.2vh;display:block;font-size:10px;letter-spacing:.13em;z-index:8}
+#overlay .brand small{font-size:8px;margin-top:3px}
+#overlay .brand .minimap{position:fixed;left:1.8vw;top:5.2vh;width:clamp(116px,15vw,235px);height:clamp(116px,15vw,235px);margin:0;border-radius:50%;border:2px solid #e7f4d9;z-index:7}
+#overlay .compass{position:fixed;top:1.4vh;left:50%;padding:8px 18px;z-index:8}
+#overlay .stats{position:fixed;right:1.5vw;top:1.2vh;z-index:8}
+#overlay .inventory{position:fixed;right:1.2vw;top:10.5vh;width:clamp(145px,16vw,260px);z-index:8;padding:9px}
+#overlay .inventory .slot{min-height:clamp(35px,5vh,58px);font-size:clamp(15px,1.7vw,23px)}
+#overlay .inventory .slot small{font-size:clamp(8px,.7vw,10px)}
+#overlay .inventory .ammoLine{font-size:10px}
+#overlay .zoneNotice{top:9vh;left:50%;z-index:8}
+#overlay .bottom{position:fixed;left:1vw;bottom:1.5vh;z-index:8;display:block}
+#overlay .health{width:clamp(150px,22vw,330px);padding:9px 12px}
+#overlay .actions{display:none}
+#overlay #message{top:38%;z-index:9}
+#overlay .crosshair{z-index:9}
+#mayuuSettingsToggle{z-index:60!important;right:1vw!important;top:auto!important;bottom:1.5vh!important}
+#dualOpen{z-index:60}
+#touchLookPad{z-index:4;right:12vw;top:15vh;bottom:20vh;width:43vw}
+#mobile .joystick{background:radial-gradient(circle,#263d49c9 0 39%,#0b1720aa 40% 100%);border:2px solid #d8f2e8a8;box-shadow:inset 0 0 22px #fff2,0 6px 22px #0009}
+#mobile .stickRing{border-color:#d8f2e866}
+#mobile .stickKnob{background:linear-gradient(145deg,#f4f5f0,#aab7b8);border:2px solid #fff}
+@media(max-width:800px),(pointer:coarse){
+ #overlay .brand .minimap{width:clamp(88px,18vw,160px);height:clamp(88px,18vw,160px)}
+ #overlay .inventory{width:clamp(124px,25vw,190px);top:10vh}
+ #overlay .stats{right:1vw}
+ #mobile #sprintBtn{left:19vw;bottom:43vh}
+ #mobile #autoRunBtn{left:19vw;bottom:33vh}
+ #mobile #leftFireBtn{left:25vw;bottom:8vh}
+ #mobile #mobileFire{right:13vw;bottom:10vh}
+}
+@media(orientation:portrait){
+ #mobile #mobileFire{right:5vw;bottom:17vh}
+ #mobile #aimBtn{right:5vw;bottom:31vh}
+ #mobile #jumpBtn{right:5vw;bottom:8vh}
+ #mobile #crouchBtn{right:24vw;bottom:8vh}
+ #mobile #proneBtn{right:43vw;bottom:8vh}
+ #mobile #glooBtn{right:25vw;bottom:18vh}
+ #mobile #grenadeBtn{right:5vw;bottom:47vh}
+ #mobile #reloadHudBtn{right:25vw;bottom:31vh}
+ #mobile #joystick{left:4vw;bottom:7vh}
+ #overlay .brand .minimap{width:23vw;height:23vw}
+}

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#07131d"><title>MAYUU GAMES · Second Screen</title>
+<link rel="stylesheet" href="./src/controller.css">
+</head>
+<body class="controller-page">
+<header><a href="./" aria-label="Back to game">MAYUU <b>GAMES</b></a><span id="connection">CONNECTING</span></header>
+<main id="connectScreen"><div class="brandmark">MG</div><h1>SECOND SCREEN</h1><p>Pair with your running MAYUU GAMES session.</p><label for="pairCode">PAIRING CODE</label><input id="pairCode" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="123456"><button id="pairButton">CONNECT CONTROLLER</button><small id="pairStatus">Scan the QR shown on Phone 1 or enter its code.</small></main>
+<main id="controllerScreen" hidden>
+ <section class="spectator"><div class="spectator-head"><span>LIVE TACTICAL VIEW</span><span id="liveBadge">● LINKING</span></div><div class="spectator-grid"><div><small>ALIVE</small><b id="alive">—</b></div><div><small>KILLS</small><b id="kills">—</b></div><div><small>TIME</small><b id="time">—</b></div></div><div class="healthline"><span>HEALTH</span><b id="hp">—</b></div><div class="healthbar"><i id="healthFill"></i></div><div class="weaponline"><span>AMMO</span><b id="ammo">—</b></div><div id="zone">SAFE ZONE · WAITING</div></section>
+ <section class="controls">
+  <div class="move-area"><div class="control-label">MOVE</div><div id="moveStick" class="joystick"><div class="knob" id="moveKnob"></div></div><button id="sprint" class="small-control">SPRINT</button></div>
+  <div class="action-area"><div class="control-label">COMBAT</div><div class="action-grid"><button id="aim" class="control">AIM</button><button id="fire" class="control fire">FIRE</button><button id="jump" class="control">JUMP</button><button id="crouch" class="control">CROUCH</button><button id="reload" class="control">RELOAD</button><button id="loot" class="control">LOOT</button></div></div>
+ </section>
+ <section class="camera-pad"><div class="control-label">LOOK / CAMERA</div><div id="lookPad">DRAG TO LOOK AROUND</div></section>
+ <footer><button id="disconnect">DISCONNECT</button><span>SECURE REMOTE INPUT · MAYUU</span></footer>
+</main>
+<script type="module" src="./src/controller.ts"></script>
+</body></html>

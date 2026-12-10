@@ -129,3 +129,7 @@ html,body{background:#8bb6c5!important}#game{position:fixed;inset:0;z-index:0;ov
 .autoRunButton{background:#17465bdc;border-color:#a3eaff88}
 .autoRunButton.active,.sprintBtn.active{background:#147b66;border-color:#a9ffdc}
 @media(max-width:800px),(pointer:coarse){.leftFireButton{left:132px;bottom:112px;width:54px;height:54px}.touchLeft{position:relative}.autoRunButton{font-size:8px;padding:8px 9px}}
+
+#mayuuHitmarker{position:fixed;left:50%;top:50%;z-index:8;transform:translate(-50%,-50%) scale(.55);font:900 28px/1 system-ui;color:#fff;text-shadow:0 1px 5px #000;opacity:0;pointer-events:none}
+#mayuuHitmarker.active{animation:mayuu-hit .16s ease-out}
+@keyframes mayuu-hit{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}

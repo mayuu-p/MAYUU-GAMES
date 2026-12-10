@@ -133,3 +133,5 @@ html,body{background:#8bb6c5!important}#game{position:fixed;inset:0;z-index:0;ov
 #mayuuHitmarker{position:fixed;left:50%;top:50%;z-index:8;transform:translate(-50%,-50%) scale(.55);font:900 28px/1 system-ui;color:#fff;text-shadow:0 1px 5px #000;opacity:0;pointer-events:none}
 #mayuuHitmarker.active{animation:mayuu-hit .16s ease-out}
 @keyframes mayuu-hit{0%{opacity:0;transform:translate(-50%,-50%) scale(.5)}35%{opacity:1;transform:translate(-50%,-50%) scale(1.25)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+
+.freeLookButton{background:#304b62d9;border-color:#b5eaff88}.freeLookButton.active{background:#147b66;border-color:#a9ffdc;box-shadow:0 0 14px #39e0ae66}

@@ -5,7 +5,6 @@ export const DEFAULT_SETTINGS = {
   general: 100, redDot: 92, scope2x: 82, scope4x: 68, sniper: 42, freeLook: 100,
   adsFov: 48, hipFov: 68, renderScale: 85, autoScale: true,
   graphics: 'standard', colorFilter: 'classic', crosshair: 'plus',
-  aimPrecision: 'full', invertY: false, showDamage: true, showHitmarker: true
 };
 function readSettings() {
   try {
@@ -75,7 +74,6 @@ function addSettingsUI() {
       </div>
       <div class="mayuu-settings-page" data-page="controls">
         <label class="mayuu-setting"><span>Aim precision</span><select data-setting="aimPrecision"><option value="default">Default</option><option value="scope">Precise on scope</option><option value="full">Full control</option></select></label>
-        <label class="mayuu-setting"><span>Show damage feedback</span><input type="checkbox" data-setting="showDamage" ${gameSettings.showDamage?'checked':''}></label>
         <label class="mayuu-setting"><span>Show hitmarker</span><input type="checkbox" data-setting="showHitmarker" ${gameSettings.showHitmarker?'checked':''}></label>
         <p class="mayuu-settings-note">Only controls currently supported by the prototype are shown here. Additional Free Fire-style controls will be exposed when their gameplay systems are implemented.</p>
       </div>

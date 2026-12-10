@@ -31,7 +31,7 @@ jobs:
       - name: Automated game smoke tests
         run: npm test
       - name: Live Neon and WebSocket integration test
-        run: node scripts/realtime-smoke.mjs
+        run: node backend/realtime-smoke.mjs
       - name: Validate realtime backend syntax
         run: node --check backend/server.js
       - name: Build website

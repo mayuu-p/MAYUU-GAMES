@@ -153,3 +153,5 @@ html,body{background:#8bb6c5!important}#game{position:fixed;inset:0;z-index:0;ov
 #mayuuInventory .inventoryActions button:last-child{grid-column:1/-1}
 .vehicleButton.active,.autoLootButton.active{background:#147b66;border-color:#a9ffdc}
 .leftFireButton{z-index:8}
+
+.parachuteButton{background:#345a6d;border-color:#bdeeff88}.parachuteButton:active{background:#147b66}

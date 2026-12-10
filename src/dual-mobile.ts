@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import './dual-mobile.css';
 type Role = 'game' | 'controller';
 type Packet = { type:string; [key:string]:any };
 declare global { interface Window { __MAYUU_GAME__?: {start?:()=>void;shoot?:()=>void;reload?:()=>void}; __mayuuGameBooted?:boolean; __mayuuBattleRequested?:boolean } }
@@ -43,7 +44,7 @@ function applyRemoteInput(input:any) {
     if(canvas){
       const rect=canvas.getBoundingClientRect(),x=rect.left+rect.width*.5,y=rect.top+rect.height*.5;
       canvas.dispatchEvent(new PointerEvent('pointerdown',{pointerId:77,pointerType:'touch',clientX:x,clientY:y,bubbles:true}));
-      canvas.dispatchEvent(new PointerEvent('pointermove',{pointerId:77,pointerType:'touch',clientX:x-input.aimDelta.x,y:y-input.aimDelta.y,bubbles:true}));
+      canvas.dispatchEvent(new PointerEvent('pointermove',{pointerId:77,pointerType:'touch',clientX:x-input.aimDelta.x,clientY:y-input.aimDelta.y,bubbles:true}));
       canvas.dispatchEvent(new PointerEvent('pointerup',{pointerId:77,pointerType:'touch',clientX:x-input.aimDelta.x,clientY:y-input.aimDelta.y,bubbles:true}));
     }
   }

@@ -213,7 +213,7 @@ function createSoldier(teamColor:number, isPlayer=false){
  g.userData.body=g.children[0];
  return g;
 }
-const player=createSoldier(0x3b5667,true);player.position.set(0,0,0);scene.add(player);
+const player=createSoldier(0x3b5667,true);player.position.set(0,0,0);player.userData.onGround=true;scene.add(player);
 const bots=[];
 
 for(let i=0;i<6;i++){
@@ -275,7 +275,8 @@ function updateCamera(dt=1){
  camera.position.lerp(desired,1-Math.exp(-14*dt));
  camera.lookAt(target.clone().add(lookDir.multiplyScalar(1.2)).add(new THREE.Vector3(0,-.7,0)));
 }
-let nearbyObstacles:THREE.Box3[]=obstacles;let obstacleRefreshAt=0;function refreshNearbyObstacles(now:number){if(now<obstacleRefreshAt)return;obstacleRefreshAt=now+180;nearbyObstacles=obstacles.filter(box=>{const cx=(box.min.x+box.max.x)*.5,cz=(box.min.z+box.max.z)*.5;return Math.abs(cx-player.position.x)<13&&Math.abs(cz-player.position.z)<13})}
+let nearbyObstacles:THREE.Box3[]=obstacles;let obstacleRefreshAt=0;const moveVelocity=new THREE.Vector3();let streamRefreshAt=0;
+function updateWorldStreaming(now:number){if(now<streamRefreshAt)return;streamRefreshAt=now+350;const radiusSq=145*145;for(const group of [mapGroup,detailGroup]){for(const object of group.children){const p=object.position;const dx=p.x-player.position.x,dz=p.z-player.position.z;object.visible=dx*dx+dz*dz<radiusSq;}}}function refreshNearbyObstacles(now:number){if(now<obstacleRefreshAt)return;obstacleRefreshAt=now+180;nearbyObstacles=obstacles.filter(box=>{const cx=(box.min.x+box.max.x)*.5,cz=(box.min.z+box.max.z)*.5;return Math.abs(cx-player.position.x)<13&&Math.abs(cz-player.position.z)<13})}
 function jumpPlayer(){if(!started||!player.userData.onGround||player.userData.prone)return;player.userData.onGround=false;verticalVelocity=7.2;player.userData.jumping=true;say('JUMP')}
 function toggleProne(){player.userData.prone=!player.userData.prone;if(player.userData.prone){player.userData.crouching=false;const cb=document.getElementById('crouchBtn');if(cb)cb.textContent='CROUCH'}const pb=document.getElementById('proneBtn');if(pb)pb.textContent=player.userData.prone?'STAND':'PRONE';say(player.userData.prone?'PRONE':'STANDING')}
 function movePlayer(dt){
@@ -285,11 +286,13 @@ function movePlayer(dt){
  const right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
  const direction=forward.multiplyScalar(forwardInput).add(right.multiplyScalar(sideInput));
  const moving=direction.lengthSq()>.002;
- if(moving){
-  direction.normalize();
-  const sprinting=!!(keys.ShiftLeft||touchMove.sprint);
-  const speed=player.userData.prone?1.05:(player.userData.crouching?2.2:(sprinting?7.8:4.8));
-  const dx=direction.x*speed*dt,dz=direction.z*speed*dt;
+ const sprinting=!!(keys.ShiftLeft||touchMove.sprint);
+ const speed=player.userData.prone?1.05:(player.userData.crouching?2.2:(sprinting?7.8:4.8));
+ if(moving)direction.normalize();
+ const desiredVelocity=direction.multiplyScalar(moving?speed:0);
+ moveVelocity.lerp(desiredVelocity,1-Math.exp(-(moving?13:17)*dt));
+ if(moveVelocity.lengthSq()>.002){
+  const dx=moveVelocity.x*dt,dz=moveVelocity.z*dt;
   const blockedAt=(x,z)=>{
    const bounds=new THREE.Box3(new THREE.Vector3(x-.32,.05,z-.32),new THREE.Vector3(x+.32,1.9,z+.32));
    return nearbyObstacles.some(obstacle=>obstacle.intersectsBox(bounds));
@@ -301,7 +304,7 @@ function movePlayer(dt){
   player.rotation.y=Math.atan2(-direction.x,-direction.z);
  }
  player.userData.moving=moving;
- player.userData.moveSpeed=moving?(player.userData.prone?1.05:(player.userData.crouching?2.2:(keys.ShiftLeft||touchMove.sprint?10.5:6.6))):0;
+ player.userData.moveSpeed=moveVelocity.length();
 }
 function shoot(){
  if(!started||hp<=0||reloading)return;
@@ -398,7 +401,7 @@ function updateWorldHUD(){
   ctx.save();ctx.translate(px,py);ctx.rotate(yaw);ctx.fillStyle='#ffffff';ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(6,7);ctx.lineTo(0,4);ctx.lineTo(-6,7);ctx.closePath();ctx.fill();ctx.restore();
  }}
 }
-let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0,hudRefreshAt=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,.9));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const actorBot=item.actor===player?null:bots.find(b=>b.g===item.actor);const moving=item.actor===player?player.userData.moving:!!actorBot?.g.userData.moving;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;recoilKick*=Math.exp(-10*dt);if(!player.userData.onGround){verticalVelocity-=18*dt;player.position.y+=verticalVelocity*dt;if(player.position.y<=0){player.position.y=0;verticalVelocity=0;player.userData.onGround=true;player.userData.jumping=false}}refreshNearbyObstacles(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);for(let bi=0;bi<bots.length;bi++){
+let lastFrameAt=performance.now(),frameAverage=16.7,adaptiveScale=1,perfFrameCount=0,hudRefreshAt=0;function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0){const nextScale=frameAverage>12?Math.max(.72,adaptiveScale-.08):frameAverage<7.5?Math.min(1,adaptiveScale+.04):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,.9));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const actorBot=item.actor===player?null:bots.find(b=>b.g===item.actor);const moving=item.actor===player?player.userData.moving:!!actorBot?.g.userData.moving;const sprint=item.actor===player?player.userData.moveSpeed>8:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;recoilKick*=Math.exp(-10*dt);if(!player.userData.onGround){verticalVelocity-=18*dt;player.position.y+=verticalVelocity*dt;if(player.position.y<=0){player.position.y=0;verticalVelocity=0;player.userData.onGround=true;player.userData.jumping=false}}refreshNearbyObstacles(now);updateWorldStreaming(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);for(let bi=0;bi<bots.length;bi++){
  const b=bots[bi];if(!b.alive)continue;
  const toPlayer=new THREE.Vector3(player.position.x-b.g.position.x,0,player.position.z-b.g.position.z);
  const distance=toPlayer.length();const toward=toPlayer.clone().normalize();

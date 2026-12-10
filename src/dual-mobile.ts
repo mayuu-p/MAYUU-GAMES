@@ -1,3 +1,4 @@
+import QRCode from 'qrcode';
 type Role = 'game' | 'controller';
 type Packet = { type:string; [key:string]:any };
 declare global { interface Window { __MAYUU_GAME__?: {start?:()=>void;shoot?:()=>void;reload?:()=>void}; __mayuuGameBooted?:boolean; __mayuuBattleRequested?:boolean } }
@@ -10,6 +11,7 @@ const wsBase = () => {
 };
 const httpBase = () => API_BASE.replace(/\/$/,'');
 let gameSocket: WebSocket | null = null;
+let lastInput:any={};
 let gameToken = sessionStorage.getItem('mayuu.gameToken') || '';
 let stateTimer = 0;
 
@@ -26,12 +28,16 @@ function applyRemoteInput(input:any) {
   if (!input || typeof input !== 'object') return;
   const keyMap:Record<string,string>={forward:'KeyW',back:'KeyS',left:'KeyA',right:'KeyD'};
   for (const [name,code] of Object.entries(keyMap)) pressKey(code,!!input[name]);
-  if (input.sprint) pressKey('ShiftLeft',true); else pressKey('ShiftLeft',false);
-  if (input.fire) trigger('mobileFire');
-  if (input.reload) trigger('reload');
-  if (input.jump) pressKey('Space',true);
-  if (input.jumpReleased) pressKey('Space',false);
-  if (input.crouch) trigger('crouchBtn');
+  const sprint=document.getElementById('sprintBtn');
+  if(!!input.sprint!==!!lastInput.sprint)sprint?.dispatchEvent(new PointerEvent(input.sprint?'pointerdown':'pointerup',{bubbles:true,pointerId:88,pointerType:'touch'}));
+  if(input.jump&&!lastInput.jump)pressKey('Space',true);
+  if(!input.jump&&lastInput.jump)pressKey('Space',false);
+  if(input.crouch&&!lastInput.crouch)trigger('crouchBtn');
+  if(input.loot&&!lastInput.loot)trigger('interactBtn');
+  if(input.aim&&!lastInput.aim)trigger('aimBtn');
+  if(input.fire&&!lastInput.fire)trigger('mobileFire');
+  if(input.reload&&!lastInput.reload)trigger('reload');
+  lastInput={...input};
   if (input.aimDelta && Number.isFinite(input.aimDelta.x) && Number.isFinite(input.aimDelta.y)) {
     const canvas=document.querySelector('#game canvas') as HTMLElement|null;
     if(canvas){
@@ -44,8 +50,7 @@ function applyRemoteInput(input:any) {
 }
 function gameState() {
   const read=(id:string)=>document.getElementById(id)?.textContent?.trim()||'';
-  const canvas=document.getElementById('minimapCanvas') as HTMLCanvasElement|null;
-  return {hp:read('hp'),ammo:read('ammo'),kills:read('kills'),alive:read('alive'),time:read('time'),zone:read('zoneNotice'),map:canvas?.toDataURL('image/jpeg',.45)||''};
+  return {hp:read('hp'),ammo:read('ammo'),kills:read('kills'),alive:read('alive'),time:read('time'),zone:read('zoneNotice')};
 }
 function connectGame(token:string) {
   gameToken=token;sessionStorage.setItem('mayuu.gameToken',token);

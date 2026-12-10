@@ -79,7 +79,8 @@ async function createPairing(){
     connectGame(data.gameToken);
     const url=new URL('./controller.html',location.href);url.searchParams.set('code',data.code);
     const qr=document.getElementById('dualQr')!;
-    qr.innerHTML='<img alt="Controller pairing QR code" src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&data='+encodeURIComponent(url.toString())+'">';
+    const qrImage=await QRCode.toDataURL(url.toString(),{width:220,margin:1,color:{dark:'#07131d',light:'#ffffff'}});
+    qr.innerHTML='<img alt="Controller pairing QR code" src="'+qrImage+'">';
     document.getElementById('dualCode')!.textContent='PAIR CODE  '+data.code;
     say('SCAN QR WITH PHONE 2 · EXPIRES IN 2 MINUTES');
   }catch(e:any){say(e.message||'PAIRING FAILED')}

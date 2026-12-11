@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -53,6 +54,29 @@ jobs:
     runs-on: ubuntu-latest
     needs: build
     steps:
-      - name: Deploy to GitHub Pages
+      # GitHub Pages is currently also configured for branch/Jekyll publishing.
+      # That generated workflow races this Vite build and can overwrite dist with raw
+      # TypeScript. Wait for the generated Pages workflow for this exact commit to finish,
+      # then publish the Vite artifact last so the browser receives compiled JavaScript.
+      - name: Wait for automatic branch-based Pages deployment to finish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          endpoint="https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/444996787/runs?per_page=20"
+          deadline=$((SECONDS + 600))
+          while (( SECONDS < deadline )); do
+            payload="$(curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" -H "Accept: application/vnd.github+json" "${endpoint}")"
+            state="$(jq -r --arg sha "${GITHUB_SHA}" '[.workflow_runs[] | select(.head_sha == $sha)] | sort_by(.created_at) | last | .status // "not-found"' <<< "${payload}")"
+            if [[ "${state}" == "completed" ]]; then
+              echo "Automatic Pages deployment finished for ${GITHUB_SHA}; Vite deployment will now publish last."
+              exit 0
+            fi
+            echo "Waiting for automatic Pages deployment for ${GITHUB_SHA} (state: ${state})..."
+            sleep 10
+          done
+          echo "Timed out waiting for the competing branch-based Pages deployment." >&2
+          exit 1
+      - name: Deploy Vite build to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4

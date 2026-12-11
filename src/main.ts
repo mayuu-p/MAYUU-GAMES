@@ -810,7 +810,7 @@ function clearControllerInput(){
  keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=keys.ShiftLeft=false;
  setRemoteFire(false);freeLookActive=false;remoteActionState={};
 }
-(window as any).__MAYUU_GAME__={applyControllerInput,clearControllerInput,stopRemoteFire:()=>setRemoteFire(false)};
+(window as any).__MAYUU_GAME__={applyControllerInput,clearControllerInput,stopRemoteFire:()=>setRemoteFire(false),isDriving:()=>!!vehicleState.driving};
 window.addEventListener('blur',()=>{keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=keys.ShiftLeft=false;remoteMove.x=remoteMove.y=remoteLook.x=remoteLook.y=0;setRemoteFire(false)});
 
 

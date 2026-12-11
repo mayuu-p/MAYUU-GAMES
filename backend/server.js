@@ -172,14 +172,18 @@ wss.on('connection', (ws, session) => {
     try { packet = JSON.parse(raw.toString()); } catch { return; }
     if (role === 'controller' && packet.type === 'input') {
       const input = packet.input || {};
+      const axis = value => Number.isFinite(Number(value)) ? Math.max(-1, Math.min(1, Number(value))) : 0;
       const safe = {
-        forward: !!input.forward, back: !!input.back, left: !!input.left, right: !!input.right,
+        moveX: axis(input.moveX), moveY: axis(input.moveY),
+        lookX: axis(input.lookX), lookY: axis(input.lookY),
         sprint: !!input.sprint, fire: !!input.fire, reload: !!input.reload,
-        jump: !!input.jump, jumpReleased: !input.jump, crouch: !!input.crouch,
-        loot: !!input.loot, aim: !!input.aim,
-        aimDelta: input.aimDelta && Number.isFinite(input.aimDelta.x) && Number.isFinite(input.aimDelta.y)
-          ? { x: Math.max(-160, Math.min(160, input.aimDelta.x)), y: Math.max(-160, Math.min(160, input.aimDelta.y)) }
-          : null
+        jump: !!input.jump, crouch: !!input.crouch, prone: !!input.prone,
+        loot: !!input.loot, aim: !!input.aim, gloo: !!input.gloo, grenade: !!input.grenade,
+        med: !!input.med, vehicle: !!input.vehicle, parachute: !!input.parachute,
+        swim: !!input.swim, inventory: !!input.inventory, autoLoot: !!input.autoLoot,
+        freeLook: !!input.freeLook,
+        weaponRifle: !!input.weaponRifle, weaponPistol: !!input.weaponPistol,
+        weaponMelee: !!input.weaponMelee
       };
       send(pair.game, { type: 'input', input: safe });
     }

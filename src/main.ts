@@ -436,6 +436,7 @@ function requestLandscape(){
 function startGame(){
  if(started)return;
  requestLandscape();
+ document.body.classList.add('game-started');
  started=true;
  const startScreen=document.getElementById('start');
  if(startScreen){

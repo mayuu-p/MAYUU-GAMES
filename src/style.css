@@ -232,3 +232,44 @@ html,body{background:#8bb6c5!important}#game{position:fixed;inset:0;z-index:0;ov
  #mobile #joystick{left:4vw;bottom:7vh}
  #overlay .brand .minimap{width:23vw;height:23vw}
 }
+
+/* Landscape-first play surface and independent twin-stick layout. */
+html,body,#game{width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none}
+#game,canvas{touch-action:none}
+#mobile{position:fixed;inset:0;width:100vw;height:100dvh;z-index:40;pointer-events:none;display:block!important}
+#mobile .touchLeft,#mobile .touchRight{display:contents!important}
+#mobile .joystick{position:absolute;bottom:5vh;left:2.5vw;width:clamp(112px,12vw,158px);height:clamp(112px,12vw,158px);pointer-events:auto;touch-action:none}
+#mobile .lookJoystick{left:auto;right:25vw;bottom:5vh;width:clamp(112px,12vw,158px);height:clamp(112px,12vw,158px);z-index:47;border-color:#b5eaffaa;background:radial-gradient(circle,#294c5ccf 0 39%,#071923c9 40% 100%)}
+#mobile .lookJoystick .stickKnob{background:linear-gradient(145deg,#f3f8f6,#8aa5ad);border-color:#fff}
+#mobile #sprintBtn{left:16vw;bottom:41vh}
+#mobile #autoRunBtn{left:16vw;bottom:31vh}
+#mobile #autoLootBtn{left:2.5vw;bottom:25vh}
+#mobile #medHudBtn{left:2.5vw;bottom:38vh}
+#mobile #leftFireBtn{left:24vw;bottom:7vh}
+#mobile #mobileFire{right:3vw;bottom:8vh;width:clamp(76px,7.4vw,106px);height:clamp(76px,7.4vw,106px);border-radius:50%;z-index:50}
+#mobile #aimBtn{right:5vw;bottom:27vh}
+#mobile #jumpBtn{right:5vw;bottom:10vh}
+#mobile #crouchBtn{right:5vw;bottom:2vh}
+#mobile #proneBtn{right:14vw;bottom:2vh}
+#mobile #glooBtn{right:15vw;bottom:18vh}
+#mobile #grenadeBtn{right:5vw;bottom:43vh}
+#mobile #reloadHudBtn{right:15vw;bottom:29vh}
+#mobile #interactBtn{right:25vw;bottom:25vh}
+#mobile #freeLookBtn{right:25vw;bottom:42vh}
+#mobile #vehicleBtn{right:25vw;bottom:18vh}
+#touchLookPad{z-index:3;right:14vw;top:12vh;bottom:19vh;width:40vw;pointer-events:auto;touch-action:none}
+#mobile .lookJoystick{z-index:48}
+#rotateNotice{display:none}
+@media(orientation:portrait) and (pointer:coarse){
+ body.game-started #rotateNotice{display:grid;position:fixed;inset:0;z-index:99999;place-items:center;text-align:center;padding:28px;background:#06111bf5;color:#eafaff;font:800 18px/1.5 system-ui;letter-spacing:.06em}
+ body.game-started #rotateNotice span{display:block;font-size:12px;font-weight:500;color:#a9c6d1;letter-spacing:0;margin-top:10px}
+}
+@media(orientation:landscape) and (pointer:coarse){
+ #rotateNotice{display:none!important}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #mobile .joystick,#mobile .lookJoystick{width:clamp(92px,15vh,130px);height:clamp(92px,15vh,130px);bottom:3vh}
+ #mobile #mobileFire{width:68px;height:68px;bottom:7vh}
+ #overlay .brand .minimap{width:100px;height:100px}
+ #overlay .inventory{top:12vh}
+}

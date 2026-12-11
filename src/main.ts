@@ -412,11 +412,22 @@ function deployParachute(){if(!started||player.userData.onGround||player.positio
 function toggleProne(){player.userData.prone=!player.userData.prone;if(player.userData.prone){player.userData.crouching=false;const cb=document.getElementById('crouchBtn');if(cb)cb.textContent='CROUCH'}const pb=document.getElementById('proneBtn');if(pb)pb.textContent=player.userData.prone?'STAND':'PRONE';say(player.userData.prone?'PRONE':'STANDING')}
 function playerBlockedAt(x:number,z:number,y=player.position.y){
  const standingHeight=player.userData.prone?.68:(player.userData.crouching?1.12:1.82);
- const body=new THREE.Box3(new THREE.Vector3(x-.36,y+.04,z-.36),new THREE.Vector3(x+.36,y+standingHeight,z+.36));
- if(obstacles.some(obstacle=>obstacle.intersectsBox(body)))return true;
- if(!vehicleState.driving){
-  const carBounds=new THREE.Box3(new THREE.Vector3(jeep.position.x-1.12,.05,jeep.position.z-1.86),new THREE.Vector3(jeep.position.x+1.12,2.5,jeep.position.z+1.86));
-  if(carBounds.intersectsBox(body))return true;
+ const bodyBottom=y+.035,bodyTop=y+standingHeight;
+ // A rounded horizontal player footprint avoids snagging on the square corners of wall boxes.
+ const radius=player.userData.prone?.32:.335,radiusSq=radius*radius;
+ for(const obstacle of obstacles){
+  if(obstacle.max.y<=bodyBottom||obstacle.min.y>=bodyTop)continue;
+  const closestX=THREE.MathUtils.clamp(x,obstacle.min.x,obstacle.max.x);
+  const closestZ=THREE.MathUtils.clamp(z,obstacle.min.z,obstacle.max.z);
+  const dx=x-closestX,dz=z-closestZ;
+  if(dx*dx+dz*dz<radiusSq)return true;
+ }
+ // Use the vehicle's rotated footprint instead of an oversized world-axis-aligned box.
+ if(!vehicleState.driving&&jeep){
+  const dx=x-jeep.position.x,dz=z-jeep.position.z,angle=vehicleState.yaw;
+  const localX=dx*Math.cos(angle)-dz*Math.sin(angle);
+  const localZ=dx*Math.sin(angle)+dz*Math.cos(angle);
+  if(bodyTop>.05&&bodyBottom<2.5&&Math.abs(localX)<1.12+radius&&Math.abs(localZ)<1.86+radius)return true;
  }
  return false;
 }
@@ -497,16 +508,19 @@ function movePlayer(dt){
  const desiredVelocity=direction.multiplyScalar(moving?speed:0);
  moveVelocity.lerp(desiredVelocity,1-Math.exp(-(moving?13:17)*dt));
  const dx=moveVelocity.x*dt,dz=moveVelocity.z*dt;
- const distance=Math.hypot(dx,dz),steps=Math.max(1,Math.ceil(distance/.18));
+ const distance=Math.hypot(dx,dz),steps=Math.max(1,Math.ceil(distance/.085));
  let collidedX=false,collidedZ=false;
  for(let step=0;step<steps;step++){
   const sx=dx/steps,sz=dz/steps;
-  const nextX=THREE.MathUtils.clamp(player.position.x+sx,-99.5,99.5);
-  if(!playerBlockedAt(nextX,player.position.z))player.position.x=nextX;else collidedX=true;
-  const nextZ=THREE.MathUtils.clamp(player.position.z+sz,-99.5,99.5);
-  if(!playerBlockedAt(player.position.x,nextZ))player.position.z=nextZ;else collidedZ=true;
+  // Resolve the dominant axis first, then slide along the free axis. This prevents
+  // diagonal movement from pinning the capsule against building corners.
+  const tryX=()=>{const nextX=THREE.MathUtils.clamp(player.position.x+sx,-99.5,99.5);if(!playerBlockedAt(nextX,player.position.z)){player.position.x=nextX;return true}collidedX=true;return false};
+  const tryZ=()=>{const nextZ=THREE.MathUtils.clamp(player.position.z+sz,-99.5,99.5);if(!playerBlockedAt(player.position.x,nextZ)){player.position.z=nextZ;return true}collidedZ=true;return false};
+  if(Math.abs(sx)>=Math.abs(sz)){tryX();tryZ()}else{tryZ();tryX()}
  }
- if(collidedX)moveVelocity.x=0;if(collidedZ)moveVelocity.z=0;
+ // Do not keep pushing into a solid wall, but preserve tangential motion for sliding.
+ if(collidedX&&Math.abs(dx)>Math.abs(dz)*.35)moveVelocity.x*=.18;
+ if(collidedZ&&Math.abs(dz)>Math.abs(dx)*.35)moveVelocity.z*=.18;
  if(moving)player.rotation.y=Math.atan2(-direction.x,-direction.z);
  player.userData.moving=moving&&moveVelocity.lengthSq()>.002;
  player.userData.moveSpeed=moveVelocity.length();

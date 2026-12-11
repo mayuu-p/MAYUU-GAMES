@@ -140,6 +140,23 @@ const pond=new THREE.Mesh(new THREE.CircleGeometry(10,48),new THREE.MeshStandard
 pond.rotation.x=-Math.PI/2;pond.position.set(69,-.055,-65);detailGroup.add(pond);
 const shore=new THREE.Mesh(new THREE.RingGeometry(10,11.5,48),mat(0x8a866c));shore.rotation.x=-Math.PI/2;shore.position.set(69,-.045,-65);detailGroup.add(shore);
 
+// Partition static compound scenery into spatial cells. Cells are culled as a unit
+// while their collision volumes remain registered, so hidden scenery never becomes a wall bypass.
+function chunkStaticGroup(parent:THREE.Group,cellSize=48){
+ parent.updateMatrixWorld(true);
+ const source=[...parent.children],cells=new Map<string,THREE.Group>();
+ for(const object of source){
+  const worldPos=new THREE.Vector3();object.getWorldPosition(worldPos);
+  const cx=Math.floor(worldPos.x/cellSize)*cellSize+cellSize/2;
+  const cz=Math.floor(worldPos.z/cellSize)*cellSize+cellSize/2;
+  const key=`${cx}:${cz}`;
+  let cell=cells.get(key);
+  if(!cell){cell=new THREE.Group();cell.name=`world-cell-${key}`;cell.position.set(cx,0,cz);parent.add(cell);cells.set(key,cell);parent.updateMatrixWorld(true)}
+  cell.attach(object);
+ }
+}
+chunkStaticGroup(mapGroup);
+chunkStaticGroup(detailGroup);
 const crateMat=mat(0x94703b), crateDark=mat(0x493a2b), lootItems=[];
 function createLoot(x,z,type='SUPPLY'){
  const g=new THREE.Group();g.position.set(x,.05,z);scene.add(g);
@@ -323,15 +340,14 @@ function updateWorldStreaming(now:number){
  streamRefreshAt=now+250;
  const nearSq=95*95,farSq=155*155;
  for(const group of [mapGroup,detailGroup]){
-  for(const object of group.children){
-   const p=object.position,dx=p.x-player.position.x,dz=p.z-player.position.z,d2=dx*dx+dz*dz;
-   object.visible=d2<farSq;
-   if(object.userData.streamDetail)object.visible=d2<nearSq;
+  for(const cell of group.children){
+   const p=new THREE.Vector3();cell.getWorldPosition(p);
+   const dx=p.x-player.position.x,dz=p.z-player.position.z,d2=dx*dx+dz*dz;
+   cell.visible=d2<farSq;
+   cell.userData.nearby=d2<nearSq;
   }
  }
- const treeDistanceSq=125*125;
- const showForest=player.position.x*player.position.x+player.position.z*player.position.z<treeDistanceSq+100*100;
- treeTrunks.visible=treeCrowns.visible=treeTops.visible=showForest;
+ // Instanced forest meshes remain resident; static building/detail cells are distance-culled.
 }
 function refreshNearbyObstacles(now:number){
  if(now<obstacleRefreshAt)return;
@@ -594,9 +610,17 @@ function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=
  const dx=steering.x*speed*dt,dz=steering.z*speed*dt;
  const blocked=(x,z)=>{const bb=new THREE.Box3(new THREE.Vector3(x-.36,.05,z-.36),new THREE.Vector3(x+.36,1.9,z+.36));return obstacles.some(o=>Math.abs((o.min.x+o.max.x)*.5-x)<8&&Math.abs((o.min.z+o.max.z)*.5-z)<8&&o.intersectsBox(bb))};
  const nx=b.g.position.x+dx,nz=b.g.position.z+dz;
- if(!blocked(nx,b.g.position.z))b.g.position.x=nx;
- if(!blocked(b.g.position.x,nz))b.g.position.z=nz;
- b.g.userData.moving=Math.abs(dx)+Math.abs(dz)>.002;
+ let moved=false;
+ if(!blocked(nx,b.g.position.z)){b.g.position.x=nx;moved=true}
+ if(!blocked(b.g.position.x,nz)){b.g.position.z=nz;moved=true}
+ if(!moved&&distance>4){
+  const sideA=new THREE.Vector3(-toward.z,0,toward.x).multiplyScalar(sideSign);
+  for(const detour of [sideA,sideA.clone().negate()]){
+   const tx=b.g.position.x+detour.x*speed*dt,tz=b.g.position.z+detour.z*speed*dt;
+   if(!blocked(tx,tz)){b.g.position.set(tx,b.g.position.y,tz);moved=true;break}
+  }
+ }
+ b.g.userData.moving=moved;
  b.g.userData.moveSpeed=b.g.userData.moving?speed*3:0;
  b.g.rotation.y=Math.atan2(-(player.position.x-b.g.position.x),-(player.position.z-b.g.position.z));
 }if(aiming&&gameSettings.aimAssist)applyAimAssist(dt);if(aiming&&!vehicleState.driving)player.rotation.y=yaw;updateCamera(dt)}try{renderer.render(scene,camera);if(!((window as any).__mayuuFirstFrame)){(window as any).__mayuuFirstFrame=true;graphicsStatus('3D WORLD RENDERED')} }catch(error){console.error('MAYUU GAMES render failure:',error);graphicsStatus('3D RENDER ERROR · '+String(error?.message||error).slice(0,70),true);}}
@@ -801,7 +825,18 @@ armourReadout.textContent='ARMOR · 50';
 document.querySelector('.health')?.appendChild(armourReadout);
 const botFireTimers=new Map();
 function updateEnemyCombat(dt){
- const activeAttackers=bots.filter(b=>b.alive&&b.g.position.distanceTo(player.position)>5&&b.g.position.distanceTo(player.position)<30).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position)).slice(0,2);
+ const hasLineOfSight=(bot:any)=>{
+  const from=bot.g.position.clone().add(new THREE.Vector3(0,1.35,0));
+  const to=player.position.clone().add(new THREE.Vector3(0,player.userData.prone?.45:1.2,0));
+  const delta=to.clone().sub(from),distance=delta.length();
+  if(distance<.01)return true;
+  const sightRay=new THREE.Ray(from,delta.normalize()),point=new THREE.Vector3();
+  return !nearbyObstacles.some(obstacle=>{
+   const hit=sightRay.intersectBox(obstacle,point);
+   return !!hit&&from.distanceTo(hit)<distance-.55;
+  });
+ };
+ const activeAttackers=bots.filter(b=>b.alive&&b.g.position.distanceTo(player.position)>5&&b.g.position.distanceTo(player.position)<30&&hasLineOfSight(b)).sort((a,b)=>a.g.position.distanceTo(player.position)-b.g.position.distanceTo(player.position)).slice(0,2);
  for(const bot of bots){
   if(!bot.alive)continue;
   const distance=bot.g.position.distanceTo(player.position);

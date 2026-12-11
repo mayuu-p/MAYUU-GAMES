@@ -4,7 +4,7 @@ const KEY = 'mayuu-game-settings-v1';
 export const DEFAULT_SETTINGS = {
   general: 100, redDot: 92, scope2x: 82, scope4x: 68, sniper: 42, freeLook: 100,
   adsFov: 48, hipFov: 68, renderScale: 85, autoScale: true,
-  graphics: 'standard', colorFilter: 'classic', crosshair: 'plus',
+  graphics: 'standard', colorFilter: 'classic', crosshair: 'plus', sfxVolume: 70, ambienceVolume: 24,
   invertY: false, showHitmarker: true, leftFireEnabled: true, runMode: 'hold', autoLoot: true, aimAssist: true, hudScale: 100, hudOpacity: 92,
 };
 function readSettings() {
@@ -66,7 +66,7 @@ function addSettingsUI() {
         <button class="active" data-tab="sensitivity">SENSITIVITY</button>
         <button data-tab="controls">CONTROLS</button>
         <button data-tab="graphics">GRAPHICS</button>
-        <button data-tab="display">DISPLAY</button>
+        <button data-tab="display">DISPLAY</button><button data-tab="audio">AUDIO</button>
       </nav>
       <div class="mayuu-settings-page active" data-page="sensitivity">
         ${[0,1,5,6].map(i=>fieldMarkup(fields[i])).join('')}
@@ -93,6 +93,11 @@ function addSettingsUI() {
         <label class="mayuu-setting"><span>Colour filter</span><select data-setting="colorFilter"><option value="classic">Classic</option><option value="bright">Bright</option><option value="vivid">Vivid</option><option value="ocean">Ocean</option></select></label>
         <label class="mayuu-setting"><span>Crosshair</span><select data-setting="crosshair"><option value="plus">Plus</option><option value="dot">Dot</option><option value="circle">Circle</option><option value="cross">Cross</option></select></label>
       </div>
+      <div class="mayuu-settings-page" data-page="audio">
+        <label class="mayuu-setting"><span>Sound effects volume <b data-value="sfxVolume">${gameSettings.sfxVolume}%</b></span><input type="range" data-setting="sfxVolume" min="0" max="100" step="5" value="${gameSettings.sfxVolume}"></label>
+        <label class="mayuu-setting"><span>Environmental ambience <b data-value="ambienceVolume">${gameSettings.ambienceVolume}%</b></span><input type="range" data-setting="ambienceVolume" min="0" max="100" step="5" value="${gameSettings.ambienceVolume}"></label>
+        <p class="mayuu-settings-note">These sliders control the prototype procedural sound effects and environmental ambience.</p>
+      </div>
       <div class="mayuu-settings-actions"><button type="button" data-reset>RESET DEFAULTS</button><button type="button" data-close>SAVE & CLOSE</button></div>
     </section>`;
   document.body.appendChild(modal);
@@ -100,7 +105,7 @@ function addSettingsUI() {
     modal.querySelectorAll('[data-setting]').forEach(el => {
       const key=el.dataset.setting;
       if(el.type==='checkbox')el.checked=!!gameSettings[key]; else el.value=String(gameSettings[key]);
-      const out=modal.querySelector('[data-value="'+key+'"]');if(out)out.textContent=key.startsWith('hud')?String(gameSettings[key])+'%':String(gameSettings[key]);
+      const out=modal.querySelector('[data-value="'+key+'"]');if(out)out.textContent=(key.startsWith('hud')||key.toLowerCase().includes('volume'))?String(gameSettings[key])+'%':String(gameSettings[key]);
     });
   };
   const close=()=>modal.classList.remove('open');

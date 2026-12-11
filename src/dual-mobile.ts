@@ -29,7 +29,7 @@ function applyRemoteInput(input:any) {
 function gameState() {
   const read=(id:string)=>document.getElementById(id)?.textContent?.trim()||'';
   const map=document.getElementById('minimapCanvas') as HTMLCanvasElement|null;
-  return {hp:read('hp'),ammo:read('ammo'),kills:read('kills'),alive:read('alive'),time:read('time'),zone:read('zoneNotice'),map:map?.toDataURL('image/jpeg',.55)||''};
+  return {hp:read('hp'),ammo:read('ammo'),kills:read('kills'),alive:read('alive'),time:read('time'),zone:read('zoneNotice'),driving:!!(window as any).__MAYUU_GAME__?.isDriving?.(),map:map?.toDataURL('image/jpeg',.55)||''};
 }
 function connectGame(token:string) {
   let endpoint:string;

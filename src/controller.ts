@@ -18,7 +18,7 @@ function connect(t:string){
  active.onclose=()=>{if(socket!==active)return;socket=null;clearInterval(flushTimer);$('liveBadge').textContent='● RECONNECTING';$('connection').textContent='LINK LOST · RECONNECTING';if(token===t)window.setTimeout(()=>{if(token===t&&!socket)connect(t)},1500)};
  active.onerror=()=>{if(socket===active)$('connection').textContent='BACKEND CONNECTION FAILED'};
 }
-function render(s:any){for(const id of ['hp','ammo','kills','alive','time','zone'])if(s[id]!==undefined)$(id).textContent=String(s[id]);$('vehicleDpadRemote').hidden=!s.driving;if(s.map){const map=$('miniMap') as HTMLImageElement;if(map.src!==s.map)map.src=s.map}const hp=parseInt(s.hp,10)||0;$('healthFill').style.width=Math.max(0,Math.min(100,hp))+'%'}
+function render(s:any){for(const id of ['hp','ammo','kills','alive','time','zone'])if(s[id]!==undefined)$(id).textContent=String(s[id]);$('vehicleDpadRemote').hidden=!s.driving;$('controllerScreen').classList.toggle('vehicle-mode',!!s.driving);if(s.map){const map=$('miniMap') as HTMLImageElement;if(map.src!==s.map)map.src=s.map}const hp=parseInt(s.hp,10)||0;$('healthFill').style.width=Math.max(0,Math.min(100,hp))+'%'}
 async function pair(){
  requestLandscape();
  const code=($('pairCode') as HTMLInputElement).value.trim();

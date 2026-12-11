@@ -54,8 +54,7 @@ function road(x,z,w,d){const r=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),ro
 road(0,0,8,190);road(-43,-18,6,90);road(43,22,6,90);
 function house(x,z,w=12,d=10,h=5){
  const g=new THREE.Group();g.position.set(x,0,z);mapGroup.add(g);
- // Solid building footprint: prevents walking through walls or clipping into the interior in this prototype.
- obstacles.push(new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,h+2,z+d/2)));
+ // Collision is attached to the actual wall segments below, leaving the doorway opening traversable.
  const addWall=(sx,sy,sz,px,py,pz,material=concrete)=>{
   const wall=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);wall.position.set(px,py,pz);wall.castShadow=true;wall.receiveShadow=true;g.add(wall);
   if(material===concrete)obstacles.push(new THREE.Box3().setFromObject(wall));
@@ -280,7 +279,7 @@ soldierLoader.load('https://threejs.org/examples/models/gltf/Soldier.glb',(gltf)
 },undefined,(err)=>console.warn('Rigged soldier model unavailable; procedural soldier fallback active.',err));
 
 
-let yaw=0,pitch=-.08,targetYaw=0,targetPitch=-.08,targetFov=gameSettings.hipFov,freeLookActive=false,freeLookMovementYaw=0,verticalVelocity=0,recoilKick=0,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const ray=new THREE.Raycaster();const clock=new THREE.Clock();
+let yaw=0,pitch=-.08,targetYaw=0,targetPitch=-.08,targetFov=gameSettings.hipFov,freeLookActive=false,freeLookMovementYaw=0,verticalVelocity=0,recoilKick=0,hp=100,ammo=30,reserve=90,kills=0,elapsed=0,started=false,reloading=false;const keys:Record<string,boolean>={},touchMove:Record<string,boolean>={};const remoteMove={x:0,y:0},remoteLook={x:0,y:0};let remoteControllerConnected=false;const ray=new THREE.Raycaster();const clock=new THREE.Clock();
 function updateCamera(dt=1){
  yaw=THREE.MathUtils.damp(yaw,targetYaw,18,Math.max(0,dt));pitch=THREE.MathUtils.damp(pitch,targetPitch,18,Math.max(0,dt));camera.fov=THREE.MathUtils.damp(camera.fov,targetFov,14,Math.max(0,dt));camera.updateProjectionMatrix();
  const stance=player.userData.swimming?.82:(player.userData.prone?.62:(player.userData.crouching?1.08:1.55));const target=new THREE.Vector3(player.position.x,player.position.y+stance,player.position.z);
@@ -320,8 +319,8 @@ function vehicleBlockedAt(x:number,z:number){
  return obstacles.some(obstacle=>obstacle.intersectsBox(body));
 }
 function movePlayer(dt){
- const forwardInput=THREE.MathUtils.clamp((keys.KeyW?1:0)-(keys.KeyS?1:0)+(touchMove.y||0),-1,1);
- const sideInput=THREE.MathUtils.clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+(touchMove.x||0),-1,1);
+ const forwardInput=THREE.MathUtils.clamp((keys.KeyW?1:0)-(keys.KeyS?1:0)+(touchMove.y||0)+remoteMove.y,-1,1);
+ const sideInput=THREE.MathUtils.clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+(touchMove.x||0)+remoteMove.x,-1,1);
  const controlYaw=freeLookActive?freeLookMovementYaw:yaw;
  const forward=new THREE.Vector3(-Math.sin(controlYaw),0,-Math.cos(controlYaw));
  const right=new THREE.Vector3(Math.cos(controlYaw),0,-Math.sin(controlYaw));
@@ -398,21 +397,7 @@ function reload(){if(reloading||ammo===30||reserve<=0)return;reloading=true;say(
 function say(t:string){document.querySelector('#message')!.textContent=t}
 (document.querySelector('#fire') as HTMLButtonElement).onclick=null;(document.querySelector('#mobileFire') as HTMLButtonElement).onclick=null;(document.querySelector('#reload') as HTMLButtonElement).onclick=reload;
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='AltLeft'||e.code==='AltRight'){if(!freeLookActive)freeLookMovementYaw=yaw;freeLookActive=true}if(e.code==='KeyR')enhancedReload();if(e.code==='Space'){e.preventDefault();jumpPlayer()}if(e.code==='KeyP')deployParachute();if(e.code==='KeyC')toggleProne()});document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='AltLeft'||e.code==='AltRight')freeLookActive=false});
-// Independent right virtual joystick: camera orbit only; it never changes player movement input.
-const lookStick=document.createElement('div');lookStick.id='lookJoystick';lookStick.className='joystick lookJoystick';lookStick.setAttribute('aria-label','Right joystick: look around');
-lookStick.innerHTML='<div class="stickRing"></div><div class="stickKnob" id="lookStickKnob"></div>';
-document.getElementById('mobile')?.appendChild(lookStick);
-const lookKnob=lookStick.querySelector('.stickKnob') as HTMLElement;
-const touchLook={x:0,y:0,pointer:null as number|null};
-function updateLookStick(e:PointerEvent){
- const r=lookStick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
- const dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.34,length=Math.hypot(dx,dy)||1,scale=Math.min(1,limit/length),x=dx*scale,y=dy*scale;
- touchLook.x=x/limit;touchLook.y=y/limit;lookKnob.style.transform=`translate(${x}px,${y}px)`;
-}
-function resetLookStick(){touchLook.x=0;touchLook.y=0;touchLook.pointer=null;lookKnob.style.transform='translate(0px,0px)'}
-lookStick.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();touchLook.pointer=e.pointerId;lookStick.setPointerCapture(e.pointerId);updateLookStick(e)});
-lookStick.addEventListener('pointermove',e=>{if(e.pointerId===touchLook.pointer)updateLookStick(e)});
-['pointerup','pointercancel','lostpointercapture'].forEach(type=>lookStick.addEventListener(type,resetLookStick));
+// The game page intentionally has one movement joystick; camera drag is handled by #touchLookPad.
 const stick=document.getElementById('joystick');const knob=document.getElementById('stickKnob');let stickPointer:number|null=null;if(stick&&knob){const resetStick=()=>{touchMove.x=0;touchMove.y=0;knob.style.transform='translate(0px,0px)';stickPointer=null};stick.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);stick.addEventListener('lostpointercapture',resetStick);function moveStick(e:PointerEvent){const r=stick!.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,len=Math.hypot(dx,dy)||1,k=Math.min(1,lim/len),x=dx*k,y=dy*k;touchMove.x=x/lim;touchMove.y=-y/lim;knob!.style.transform=`translate(${x}px,${y}px)`}}const sprintBtn=document.getElementById('sprintBtn');
 let sprintLatched=false;
 const autoRunBtn=document.createElement('button');autoRunBtn.className='moveAction autoRunButton';autoRunBtn.id='autoRunBtn';autoRunBtn.textContent='AUTO RUN';document.querySelector('.touchLeft')?.appendChild(autoRunBtn);
@@ -512,7 +497,7 @@ function applyLiveSettings(){
 }
 window.addEventListener('mayuu-settings-change',applyLiveSettings);
 applyLiveSettings();
-function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0&&gameSettings.autoScale){const ceiling=Math.min(gameSettings.renderScale/100,({smooth:.68,standard:.85,ultra:.95,max:1}[gameSettings.graphics]||.85));const nextScale=frameAverage>18?Math.max(.55,adaptiveScale-.06):frameAverage<12?Math.min(ceiling,adaptiveScale+.025):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,1));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const actorBot=item.actor===player?null:bots.find(b=>b.g===item.actor);const moving=item.actor===player?player.userData.moving:!!actorBot?.g.userData.moving;const sprint=item.actor===player?player.userData.moveSpeed>6.5:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;if(touchLook.pointer!==null){const lookRate=(gameSettings.freeLook/100)*2.35;targetYaw-=touchLook.x*lookRate*dt;targetPitch=THREE.MathUtils.clamp(targetPitch-touchLook.y*lookRate*dt*(gameSettings.invertY?-1:1),-.65,.35)}recoilKick*=Math.exp(-10*dt);if(!player.userData.onGround){verticalVelocity-=(player.userData.parachuteActive?3.8:18)*dt;if(player.userData.parachuteActive)verticalVelocity=Math.max(verticalVelocity,-3.1);player.position.y+=verticalVelocity*dt;if(player.position.y<=0){player.position.y=0;verticalVelocity=0;player.userData.onGround=true;player.userData.jumping=false;player.userData.parachuteActive=false;parachuteCanopy.visible=false}}refreshNearbyObstacles(now);updateWorldStreaming(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);swimButton.style.display=player.userData.swimming?'inline-flex':'none';parachuteButton.style.display=!player.userData.onGround?'inline-flex':'none';parachuteButton.textContent=player.userData.parachuteActive?'CUT CHUTE':'CHUTE';for(let bi=0;bi<bots.length;bi++){
+function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0&&gameSettings.autoScale){const ceiling=Math.min(gameSettings.renderScale/100,({smooth:.68,standard:.85,ultra:.95,max:1}[gameSettings.graphics]||.85));const nextScale=frameAverage>18?Math.max(.55,adaptiveScale-.06):frameAverage<12?Math.min(ceiling,adaptiveScale+.025):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,1));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const actorBot=item.actor===player?null:bots.find(b=>b.g===item.actor);const moving=item.actor===player?player.userData.moving:!!actorBot?.g.userData.moving;const sprint=item.actor===player?player.userData.moveSpeed>6.5:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;if(remoteControllerConnected){const lookRate=((aiming?gameSettings.redDot:gameSettings.general)/100)*(aiming?2.35:3.35);targetYaw-=remoteLook.x*lookRate*dt;targetPitch=THREE.MathUtils.clamp(targetPitch-remoteLook.y*lookRate*dt*(gameSettings.invertY?-1:1),-.65,.35)}recoilKick*=Math.exp(-10*dt);if(!player.userData.onGround){verticalVelocity-=(player.userData.parachuteActive?3.8:18)*dt;if(player.userData.parachuteActive)verticalVelocity=Math.max(verticalVelocity,-3.1);player.position.y+=verticalVelocity*dt;if(player.position.y<=0){player.position.y=0;verticalVelocity=0;player.userData.onGround=true;player.userData.jumping=false;player.userData.parachuteActive=false;parachuteCanopy.visible=false}}refreshNearbyObstacles(now);updateWorldStreaming(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);swimButton.style.display=player.userData.swimming?'inline-flex':'none';parachuteButton.style.display=!player.userData.onGround?'inline-flex':'none';parachuteButton.textContent=player.userData.parachuteActive?'CUT CHUTE':'CHUTE';for(let bi=0;bi<bots.length;bi++){
  const b=bots[bi];if(!b.alive)continue;
  const toPlayer=new THREE.Vector3(player.position.x-b.g.position.x,0,player.position.z-b.g.position.z);
  const distance=toPlayer.length();const toward=toPlayer.clone().normalize();
@@ -776,21 +761,40 @@ function setRemoteFire(active:boolean){
 }
 function applyControllerInput(input:any){
  if(!input||typeof input!=='object')return;
- keys.KeyW=!!input.forward;keys.KeyS=!!input.back;keys.KeyA=!!input.left;keys.KeyD=!!input.right;
+ remoteControllerConnected=true;
+ remoteMove.x=THREE.MathUtils.clamp(Number(input.moveX)||0,-1,1);
+ remoteMove.y=THREE.MathUtils.clamp(Number(input.moveY)||0,-1,1);
+ remoteLook.x=THREE.MathUtils.clamp(Number(input.lookX)||0,-1,1);
+ remoteLook.y=THREE.MathUtils.clamp(Number(input.lookY)||0,-1,1);
  keys.ShiftLeft=!!input.sprint;
- if(input.aimDelta&&Number.isFinite(input.aimDelta.x)&&Number.isFinite(input.aimDelta.y)){
-  targetYaw-=THREE.MathUtils.clamp(input.aimDelta.x,-160,160)*(aiming?.00145:.00235);
-  targetPitch=THREE.MathUtils.clamp(targetPitch-THREE.MathUtils.clamp(input.aimDelta.y,-160,160)*(aiming?.00145:.00235),-.65,.35);
- }
  setRemoteFire(!!input.fire);
  if(input.reload&&!remoteActionState.reload)enhancedReload();
  if(input.loot&&!remoteActionState.loot)pickupNearby();
  if(input.aim&&!remoteActionState.aim)toggleAim();
  if(input.crouch&&!remoteActionState.crouch){player.userData.crouching=!player.userData.crouching;player.userData.prone=false;const button=document.getElementById('crouchBtn');if(button)button.textContent=player.userData.crouching?'STAND':'CROUCH';const prone=document.getElementById('proneBtn');if(prone)prone.textContent='PRONE'}
- if(input.jump&&!remoteActionState.jump)jumpPlayer();if(input.parachute&&!remoteActionState.parachute)deployParachute();if(input.prone&&!remoteActionState.prone)toggleProne();
+ if(input.jump&&!remoteActionState.jump)jumpPlayer();
+ if(input.prone&&!remoteActionState.prone)toggleProne();
+ if(input.parachute&&!remoteActionState.parachute)deployParachute();
+ if(input.gloo&&!remoteActionState.gloo)deployGloo();
+ if(input.grenade&&!remoteActionState.grenade)throwGrenade();
+ if(input.med&&!remoteActionState.med)document.getElementById('slotMed')?.click();
+ if(input.weaponRifle&&!remoteActionState.weaponRifle)selectWeapon('RIFLE');
+ if(input.weaponPistol&&!remoteActionState.weaponPistol)selectWeapon('PISTOL');
+ if(input.weaponMelee&&!remoteActionState.weaponMelee)selectWeapon('MELEE');
+ if(input.vehicle&&!remoteActionState.vehicle)enterOrExitVehicle();
+ if(input.inventory&&!remoteActionState.inventory)inventoryButton.click();
+ if(input.autoLoot&&!remoteActionState.autoLoot)autoLootButton.click();
+ if(input.swim&&!remoteActionState.swim)swimButton.click();
+ if(input.freeLook&&!remoteActionState.freeLook){freeLookMovementYaw=yaw;freeLookActive=true}
+ if(!input.freeLook&&remoteActionState.freeLook)freeLookActive=false;
  remoteActionState={...input};
 }
-(window as any).__MAYUU_GAME__={applyControllerInput,stopRemoteFire:()=>setRemoteFire(false)};
-window.addEventListener('blur',()=>{keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=keys.ShiftLeft=false;setRemoteFire(false)});
+function clearControllerInput(){
+ remoteControllerConnected=false;remoteMove.x=remoteMove.y=remoteLook.x=remoteLook.y=0;
+ keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=keys.ShiftLeft=false;
+ setRemoteFire(false);freeLookActive=false;remoteActionState={};
+}
+(window as any).__MAYUU_GAME__={applyControllerInput,clearControllerInput,stopRemoteFire:()=>setRemoteFire(false)};
+window.addEventListener('blur',()=>{keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=keys.ShiftLeft=false;remoteMove.x=remoteMove.y=remoteLook.x=remoteLook.y=0;setRemoteFire(false)});
 
 

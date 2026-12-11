@@ -60,6 +60,6 @@ assert.ok(game.includes('Separating-axis test between the rotated vehicle footpr
 assert.ok(game.includes('function playerBlockedAt(x:number,z:number,y=player.position.y)'), 'Character collision must account for stance and vertical position');
 assert.ok(game.includes('EXIT BLOCKED · MOVE VEHICLE TO CLEAR SPACE'), 'Vehicle exit must not place the player inside blocked geometry');
 assert.ok(game.includes('playerBlockedAt(player.position.x,player.position.z,nextY)'), 'Jump physics must prevent roof penetration');
-assert.ok(game.includes('function hasLineOfSight'), 'Enemy ranged combat must respect line of sight');
+assert.ok(game.includes('const hasLineOfSight='), 'Enemy ranged combat must respect line of sight');
 
 console.log('MAYUU GAMES smoke tests passed: UI, gameplay entry points, mobile controls and Pages base path.');

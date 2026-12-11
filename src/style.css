@@ -535,3 +535,44 @@ html,body,#game{width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-
  #mobile #mobileFire{bottom:8vh!important;width:clamp(88px,15vh,108px)!important;height:clamp(88px,15vh,108px)!important}
  #overlay .bottom{width:min(300px,32vw)!important;bottom:max(6px,env(safe-area-inset-bottom))!important}
 }
+
+
+/* MAYUU GLASS-LIQUID HUD · responsive combat + vehicle mode */
+#mobile button,.vehicle-dpad button,#overlay .inventory button,#mayuuSettingsToggle{
+  position:relative;isolation:isolate;overflow:hidden;
+  color:#f4fcff!important;
+  border:1px solid rgba(218,248,255,.62)!important;
+  background:linear-gradient(145deg,rgba(210,245,255,.23),rgba(28,78,100,.42) 48%,rgba(4,19,30,.78))!important;
+  -webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -9px 18px rgba(3,16,26,.28),0 7px 20px rgba(0,0,0,.32),0 0 16px rgba(100,220,255,.12)!important;
+  transition:transform .11s ease,filter .11s ease,box-shadow .11s ease;
+  touch-action:none;user-select:none;-webkit-user-select:none;
+}
+#mobile button::before,.vehicle-dpad button::before,#overlay .inventory button::before,#mayuuSettingsToggle::before{
+  content:"";position:absolute;inset:1px 1px 48%;border-radius:inherit;
+  background:linear-gradient(180deg,rgba(255,255,255,.36),rgba(255,255,255,0));
+  pointer-events:none;z-index:-1;
+}
+#mobile button:active,.vehicle-dpad button:active,#mobile button.pressed,.vehicle-dpad button.pressed,#mobile button.active{
+  transform:scale(.94);filter:brightness(1.28);
+  box-shadow:inset 0 2px 9px rgba(255,255,255,.2),0 0 22px rgba(106,226,255,.38)!important;
+}
+#mobile #mobileFire,.vehicle-dpad~#mobileFire{
+  background:linear-gradient(145deg,rgba(255,126,111,.9),rgba(139,34,39,.88) 58%,rgba(69,13,23,.92))!important;
+  border:2px solid rgba(255,229,222,.95)!important;
+  box-shadow:inset 0 2px 10px rgba(255,255,255,.3),0 7px 24px rgba(0,0,0,.42),0 0 22px rgba(255,96,83,.3)!important;
+}
+.vehicle-dpad{left:clamp(14px,4vw,58px)!important;right:auto!important;bottom:clamp(14px,4vh,34px)!important;width:clamp(126px,19vh,164px)!important;height:clamp(126px,19vh,164px)!important;gap:7px!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;grid-template-rows:repeat(3,minmax(0,1fr))!important}
+.vehicle-dpad button{font-size:clamp(19px,3vh,27px)!important;border-radius:18px!important}
+body.vehicle-driving #mobile .touchLeft{display:none!important}
+body.vehicle-driving #mobile .touchRight>button:not(#mobileFire):not(#reloadHudBtn){display:none!important}
+body.vehicle-driving #mobile #mobileFire{display:grid!important;position:fixed!important;right:clamp(16px,4vw,58px)!important;left:auto!important;bottom:clamp(16px,4vh,34px)!important;top:auto!important;width:clamp(82px,14vh,112px)!important;height:clamp(82px,14vh,112px)!important;z-index:120!important}
+body.vehicle-driving #mobile #reloadHudBtn{display:grid!important;position:fixed!important;right:clamp(24px,5vw,68px)!important;left:auto!important;bottom:calc(clamp(16px,4vh,34px) + clamp(90px,15vh,122px))!important;top:auto!important;width:clamp(76px,12vh,96px)!important;height:clamp(42px,7vh,54px)!important;z-index:120!important}
+body.vehicle-driving #vehicleDpad{display:grid!important;pointer-events:auto!important}
+body.remote-controller-active #vehicleDpad{display:none!important}
+body.vehicle-driving #overlay .inventory{opacity:.45;pointer-events:none}
+@media(max-height:520px) and (orientation:landscape){
+ .vehicle-dpad{width:116px!important;height:116px!important;left:14px!important;bottom:10px!important}
+ body.vehicle-driving #mobile #mobileFire{width:76px!important;height:76px!important;right:16px!important;bottom:12px!important}
+ body.vehicle-driving #mobile #reloadHudBtn{right:22px!important;bottom:94px!important;width:70px!important;height:38px!important}
+}

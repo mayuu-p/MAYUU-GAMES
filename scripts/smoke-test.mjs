@@ -10,6 +10,7 @@ const controller = read('../controller.html');
 const controllerLogic = read('../src/controller.ts');
 const relay = read('../backend/server.js');
 const dual = read('../src/dual-mobile.ts');
+const settings = read('../src/settings.ts');
 
 const requiredIds = [
   'game', 'start', 'startBtn', 'minimapCanvas', 'compass',
@@ -67,7 +68,7 @@ assert.ok(game.includes('vehicleState.health') && game.includes('VEHICLE CONDITI
 assert.ok(game.includes('function computeBotPath') && game.includes('botPathCache'), 'Obstacle-aware enemy pathfinding is missing');
 assert.ok(game.includes('weaponAttachments') && game.includes("'MAGAZINE'"), 'Weapon attachment pickups are missing');
 assert.ok(game.includes('function playGameSound') && game.includes('startAmbientAudio'), 'Procedural gameplay audio is missing');
-assert.ok(t.includes('data-page="audio"') && t.includes('sfxVolume'), 'Audio settings controls are missing');
+assert.ok(settings.includes('data-page="audio"') && settings.includes('sfxVolume'), 'Audio settings controls are missing');
 
 
 console.log('MAYUU GAMES smoke tests passed: UI, gameplay entry points, mobile controls and Pages base path.');

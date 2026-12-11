@@ -288,7 +288,8 @@ const jeepBody=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,3.35),mat(0x485a45)
 const jeepCabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.9,1.62),new THREE.MeshStandardMaterial({color:0x6d8790,roughness:.3,metalness:.15,transparent:true,opacity:.72}));jeepCabin.position.set(0,1.48,-.12);jeep.add(jeepCabin);
 const jeepNose=new THREE.Mesh(new THREE.BoxGeometry(1.92,.28,.62),mat(0x303a34));jeepNose.position.set(0,.95,-1.72);jeep.add(jeepNose);
 const jeepWheels:THREE.Mesh[]=[];
-for(const x of [-1.03,1.03])for(const z of [-1.05,1.05]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.22,14),mat(0x15191b));w.rotation.z=Math.PI/2;w.position.set(x,.48,z);jeep.add(w);jeepWheels.push(w)}
+const wheelSpring:any[]=[];
+for(const x of [-1.03,1.03])for(const z of [-1.05,1.05]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.22,14),mat(0x15191b));w.rotation.z=Math.PI/2;w.position.set(x,.48,z);jeep.add(w);jeepWheels.push(w);wheelSpring.push({x,z,compression:.48,velocity:0,ground:0})}
 const jeepSmoke=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),new THREE.MeshBasicMaterial({color:0x252b2d,transparent:true,opacity:.22,depthWrite:false}));
 jeepSmoke.position.set(0,2.15,.95);jeepSmoke.visible=false;jeep.add(jeepSmoke);
 const vehicleHealthHud=document.createElement('div');vehicleHealthHud.id='vehicleHealthHud';vehicleHealthHud.textContent='VEHICLE · 100%';vehicleHealthHud.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:25;padding:7px 12px;border-radius:9px;background:#071923dc;color:#dffaff;font:800 11px system-ui;letter-spacing:.08em;display:none;pointer-events:none';document.body.appendChild(vehicleHealthHud);
@@ -487,10 +488,29 @@ function movePlayer(dt){
    }
    vehicleState.speed=0;moveVelocity.set(0,0,0);
   }
-  const terrainY=terrainHeightAt(jeep.position.x,jeep.position.z);
-  const suspensionTarget=terrainY+Math.sin(performance.now()*.012)*Math.min(.075,Math.abs(vehicleState.speed)*.0035);
-  vehicleState.suspension=THREE.MathUtils.damp(vehicleState.suspension,suspensionTarget,10,dt);
+  // Independent spring-damper travel at all four tyres; the chassis reacts to the sampled ground plane.
+  const cornerGround:number[]=[];
+  for(let wi=0;wi<wheelSpring.length;wi++){
+   const spring=wheelSpring[wi];
+   const world=jeep.localToWorld(new THREE.Vector3(spring.x,0,spring.z));
+   const ground=terrainHeightAt(world.x,world.z);spring.ground=ground;cornerGround.push(ground);
+  }
+  const avgGround=cornerGround.reduce((a,b)=>a+b,0)/cornerGround.length;
+  const chassisTarget=avgGround+.04;
+  vehicleState.suspension=THREE.MathUtils.damp(vehicleState.suspension,chassisTarget,7.5,dt);
   jeep.position.y=vehicleState.suspension;
+  for(let wi=0;wi<wheelSpring.length;wi++){
+   const spring=wheelSpring[wi];
+   const target=THREE.MathUtils.clamp(.43-(spring.ground-jeep.position.y),.22,.66);
+   const acceleration=(target-spring.compression)*34-spring.velocity*8.5;
+   spring.velocity+=acceleration*dt;
+   spring.compression=THREE.MathUtils.clamp(spring.compression+spring.velocity*dt,.22,.66);
+   jeepWheels[wi].position.y=spring.compression;
+  }
+  const front=(cornerGround[1]+cornerGround[3])*.5,rear=(cornerGround[0]+cornerGround[2])*.5;
+  const left=(cornerGround[0]+cornerGround[1])*.5,right=(cornerGround[2]+cornerGround[3])*.5;
+  jeep.rotation.x=THREE.MathUtils.damp(jeep.rotation.x,THREE.MathUtils.clamp((rear-front)*.22,-.16,.16),6,dt);
+  jeep.rotation.z=THREE.MathUtils.damp(jeep.rotation.z,THREE.MathUtils.clamp((right-left)*.22,-.18,.18),6,dt);
   jeepSmoke.visible=vehicleState.health<62;
   jeepSmoke.scale.setScalar(1+Math.sin(performance.now()*.004)*.12);
   (jeepSmoke.material as THREE.MeshBasicMaterial).opacity=vehicleState.health<25?.38:.18;

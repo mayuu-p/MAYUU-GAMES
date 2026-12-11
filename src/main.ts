@@ -394,7 +394,7 @@ function refreshNearbyObstacles(now:number){
   return Math.abs(cx-player.position.x)<22&&Math.abs(cz-player.position.z)<22;
  });
 }
-function jumpPlayer(){if(!started||!player.userData.onGround||player.userData.prone||player.userData.swimming||vehicleState.driving)return;player.userData.onGround=false;verticalVelocity=7.2;player.userData.jumping=true;say('JUMP')}
+function jumpPlayer(){if(!started||!player.userData.onGround||player.userData.prone||player.userData.swimming||vehicleState.driving)return;player.position.y=terrainHeightAt(player.position.x,player.position.z);player.userData.onGround=false;verticalVelocity=7.2;player.userData.jumping=true;say('JUMP')}
 function deployParachute(){if(!started||player.userData.onGround||player.position.y<.55){say('PARACHUTE NEEDS AIRTIME');return}player.userData.parachuteActive=!player.userData.parachuteActive;parachuteCanopy.visible=player.userData.parachuteActive;say(player.userData.parachuteActive?'PARACHUTE OPEN · SLOW DESCENT':'PARACHUTE CUT')}
 function toggleProne(){player.userData.prone=!player.userData.prone;if(player.userData.prone){player.userData.crouching=false;const cb=document.getElementById('crouchBtn');if(cb)cb.textContent='CROUCH'}const pb=document.getElementById('proneBtn');if(pb)pb.textContent=player.userData.prone?'STAND':'PRONE';say(player.userData.prone?'PRONE':'STANDING')}
 function playerBlockedAt(x:number,z:number,y=player.position.y){
@@ -786,7 +786,7 @@ function enhancedShoot(){
   return;
  }
  if(selectedWeapon==='PISTOL'){if(pistolAmmo<=0){say('PISTOL EMPTY · RELOAD');return}pistolAmmo--;recoilKick=Math.min(.13,recoilKick+.014)}
- else {if(ammo<=0){say('RIFLE EMPTY · RELOAD');return}ammo--;recoilKick=Math.min(.13,recoilKick+(weaponAttachments.grip?.012:.022))}
+ else {if(ammo<=0){say('RIFLE EMPTY · RELOAD');return}ammo--;recoilKick=Math.min(.13,recoilKick+(weaponAttachments.grip ? .012 : .022))}
  refreshAmmo();
  const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);ray.set(origin,dir);
  const living=bots.filter(b=>b.alive);const hits=ray.intersectObjects(living.map(b=>b.g),true);

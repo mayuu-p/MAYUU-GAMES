@@ -218,7 +218,8 @@ function createSoldier(teamColor:number, isPlayer=false){
 }
 const player=createSoldier(0x3b5667,true);player.position.set(0,0,0);player.userData.onGround=true;scene.add(player);
 
-let vehicleState:any={driving:false,speed:0,yaw:0};
+let vehicleState:any={driving:false,speed:0,yaw:0,suspension:0,steer:0};
+const vehicleControls:any={up:false,down:false,left:false,right:false};
 const jeep=new THREE.Group();jeep.position.set(0,0,27);jeep.visible=true;scene.add(jeep);
 const jeepBody=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,3.35),mat(0x485a45));jeepBody.position.y=.78;jeep.add(jeepBody);
 const jeepCabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.9,1.62),new THREE.MeshStandardMaterial({color:0x6d8790,roughness:.3,metalness:.15,transparent:true,opacity:.72}));jeepCabin.position.set(0,1.48,-.12);jeep.add(jeepCabin);
@@ -226,11 +227,15 @@ const jeepNose=new THREE.Mesh(new THREE.BoxGeometry(1.92,.28,.62),mat(0x303a34))
 const jeepWheels:THREE.Mesh[]=[];
 for(const x of [-1.03,1.03])for(const z of [-1.05,1.05]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.22,14),mat(0x15191b));w.rotation.z=Math.PI/2;w.position.set(x,.48,z);jeep.add(w);jeepWheels.push(w)}
 const vehicleButton=document.createElement('button');vehicleButton.className='moveAction vehicleButton';vehicleButton.id='vehicleBtn';vehicleButton.textContent='DRIVE';document.querySelector('.touchRight')?.appendChild(vehicleButton);
+const vehicleDpad=document.createElement('div');vehicleDpad.id='vehicleDpad';vehicleDpad.className='vehicle-dpad';vehicleDpad.setAttribute('aria-label','Vehicle driving controls');
+vehicleDpad.innerHTML='<button type="button" data-car="up" aria-label="Accelerate">▲</button><button type="button" data-car="left" aria-label="Steer left">◀</button><button type="button" data-car="down" aria-label="Brake and reverse">▼</button><button type="button" data-car="right" aria-label="Steer right">▶</button>';
+document.body.appendChild(vehicleDpad);
+vehicleDpad.querySelectorAll('[data-car]').forEach((button:any)=>{const direction=button.dataset.car;const release=()=>{vehicleControls[direction]=false;button.classList.remove('pressed')};button.addEventListener('pointerdown',(event)=>{event.preventDefault();event.stopPropagation();vehicleControls[direction]=true;button.setPointerCapture?.(event.pointerId);button.classList.add('pressed')});['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(type=>button.addEventListener(type,release));});
 function enterOrExitVehicle(){
  if(!started)return;
- if(vehicleState.driving){vehicleState.driving=false;player.visible=true;player.position.copy(jeep.position).add(new THREE.Vector3(1.8,0,0));player.rotation.y=vehicleState.yaw;vehicleButton.textContent='DRIVE';say('VEHICLE EXITED');return}
+ if(vehicleState.driving){vehicleState.driving=false;vehicleControls.up=vehicleControls.down=vehicleControls.left=vehicleControls.right=false;player.visible=true;const exitOffset=new THREE.Vector3(2.25,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),vehicleState.yaw);const exitPosition=jeep.position.clone().add(exitOffset);if(playerBlockedAt(exitPosition.x,exitPosition.z))exitPosition.copy(jeep.position).add(new THREE.Vector3(-2.25,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),vehicleState.yaw));player.position.copy(exitPosition);player.rotation.y=vehicleState.yaw;vehicleButton.textContent='DRIVE';vehicleDpad.classList.remove('active');say('VEHICLE EXITED');return}
  if(player.position.distanceTo(jeep.position)>5.5){say('MOVE CLOSER TO VEHICLE');return}
- vehicleState.driving=true;vehicleState.speed=0;vehicleState.yaw=jeep.rotation.y;player.visible=false;player.position.copy(jeep.position);vehicleButton.textContent='EXIT';say('VEHICLE ENTERED · WASD DRIVE · SHIFT BOOST');
+ vehicleState.driving=true;vehicleState.speed=0;vehicleState.yaw=jeep.rotation.y;vehicleState.steer=0;player.visible=false;player.position.copy(jeep.position);vehicleButton.textContent='EXIT';vehicleDpad.classList.add('active');say('VEHICLE ENTERED · ARROWS DRIVE / STEER');
 }
 vehicleButton.addEventListener('click',enterOrExitVehicle);
 
@@ -315,7 +320,9 @@ function playerBlockedAt(x:number,z:number){
  return false;
 }
 function vehicleBlockedAt(x:number,z:number){
- const body=new THREE.Box3(new THREE.Vector3(x-1.12,.05,z-1.86),new THREE.Vector3(x+1.12,2.5,z+1.86));
+ const cs=Math.abs(Math.cos(vehicleState.yaw)),sn=Math.abs(Math.sin(vehicleState.yaw));
+ const ex=cs*1.12+sn*1.86,ez=sn*1.12+cs*1.86;
+ const body=new THREE.Box3(new THREE.Vector3(x-ex,.05,z-ez),new THREE.Vector3(x+ex,2.5,z+ez));
  return obstacles.some(obstacle=>obstacle.intersectsBox(body));
 }
 function movePlayer(dt){
@@ -328,13 +335,17 @@ function movePlayer(dt){
  const moving=direction.lengthSq()>.002;
  const sprinting=!!(keys.ShiftLeft||touchMove.sprint||touchMove.autoSprint);
  if(vehicleState.driving){
-  if(Math.abs(forwardInput)>.03||Math.abs(sideInput)>.03){
-   vehicleState.yaw-=sideInput*dt*(Math.abs(vehicleState.speed)>.8?1.35:.8);
-   const maxSpeed=sprinting?19:11;
-   vehicleState.speed=THREE.MathUtils.damp(vehicleState.speed,forwardInput*maxSpeed,forwardInput===0?3:5,dt);
-  }else vehicleState.speed=THREE.MathUtils.damp(vehicleState.speed,0,2.2,dt);
+  const throttle=THREE.MathUtils.clamp((vehicleControls.up?1:0)-(vehicleControls.down?1:0)+forwardInput,-1,1);
+  const steering=THREE.MathUtils.clamp((vehicleControls.right?1:0)-(vehicleControls.left?1:0)+sideInput,-1,1);
+  const boosting=sprinting&&throttle>0;
+  const maxForward=boosting?18:12,maxReverse=5;
+  const targetSpeed=throttle>=0?throttle*maxForward:throttle*maxReverse;
+  vehicleState.speed=THREE.MathUtils.damp(vehicleState.speed,targetSpeed,throttle===0?2.8:(Math.sign(targetSpeed)===Math.sign(vehicleState.speed)?4.2:6.5),dt);
+  const speedFactor=Math.min(1,Math.abs(vehicleState.speed)/3);
+  vehicleState.steer=THREE.MathUtils.damp(vehicleState.steer,steering,8,dt);
+  vehicleState.yaw-=vehicleState.steer*speedFactor*1.25*dt*(vehicleState.speed<0?-1:1);
   const heading=new THREE.Vector3(-Math.sin(vehicleState.yaw),0,-Math.cos(vehicleState.yaw));
-  const distance=vehicleState.speed*dt,steps=Math.max(1,Math.ceil(Math.abs(distance)/.18));
+  const distance=vehicleState.speed*dt,steps=Math.max(1,Math.ceil(Math.abs(distance)/.12));
   let collided=false;
   for(let step=0;step<steps;step++){
    const nx=THREE.MathUtils.clamp(jeep.position.x+heading.x*distance/steps,-98,98);
@@ -342,8 +353,12 @@ function movePlayer(dt){
    if(vehicleBlockedAt(nx,nz)){collided=true;break}
    jeep.position.set(nx,jeep.position.y,nz);
   }
-  if(collided)vehicleState.speed=0;
-  jeep.rotation.y=vehicleState.yaw;jeepWheels.forEach(w=>w.rotation.x+=vehicleState.speed*dt*1.8);
+  if(collided){vehicleState.speed=0;moveVelocity.set(0,0,0);say('VEHICLE COLLISION · BRAKE')}
+  const suspensionTarget=Math.sin(performance.now()*.012)*Math.min(.045,Math.abs(vehicleState.speed)*.0025);
+  vehicleState.suspension=THREE.MathUtils.damp(vehicleState.suspension,suspensionTarget,10,dt);
+  jeep.position.y=vehicleState.suspension;
+  jeep.rotation.y=vehicleState.yaw;
+  jeepWheels.forEach((w,index)=>{w.rotation.x+=vehicleState.speed*dt*1.8;if(index<2)w.rotation.y=vehicleState.steer*.28});
   player.position.copy(jeep.position);player.rotation.y=vehicleState.yaw;player.userData.moving=Math.abs(vehicleState.speed)>.2;player.userData.moveSpeed=Math.abs(vehicleState.speed);
   return;
  }
@@ -781,6 +796,7 @@ function applyControllerInput(input:any){
  if(input.weaponRifle&&!remoteActionState.weaponRifle)selectWeapon('RIFLE');
  if(input.weaponPistol&&!remoteActionState.weaponPistol)selectWeapon('PISTOL');
  if(input.weaponMelee&&!remoteActionState.weaponMelee)selectWeapon('MELEE');
+ vehicleControls.up=!!input.vehicleUp;vehicleControls.down=!!input.vehicleDown;vehicleControls.left=!!input.vehicleLeft;vehicleControls.right=!!input.vehicleRight;
  if(input.vehicle&&!remoteActionState.vehicle)enterOrExitVehicle();
  if(input.inventory&&!remoteActionState.inventory)inventoryButton.click();
  if(input.autoLoot&&!remoteActionState.autoLoot)autoLootButton.click();
@@ -790,7 +806,7 @@ function applyControllerInput(input:any){
  remoteActionState={...input};
 }
 function clearControllerInput(){
- remoteControllerConnected=false;remoteMove.x=remoteMove.y=remoteLook.x=remoteLook.y=0;
+ remoteControllerConnected=false;remoteMove.x=remoteMove.y=remoteLook.x=remoteLook.y=0;vehicleControls.up=vehicleControls.down=vehicleControls.left=vehicleControls.right=false;vehicleDpad.classList.remove('active');
  keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=keys.ShiftLeft=false;
  setRemoteFire(false);freeLookActive=false;remoteActionState={};
 }

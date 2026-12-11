@@ -61,5 +61,13 @@ assert.ok(game.includes('function playerBlockedAt(x:number,z:number,y=player.pos
 assert.ok(game.includes('EXIT BLOCKED · MOVE VEHICLE TO CLEAR SPACE'), 'Vehicle exit must not place the player inside blocked geometry');
 assert.ok(game.includes('playerBlockedAt(player.position.x,player.position.z,nextY)'), 'Jump physics must prevent roof penetration');
 assert.ok(game.includes('const hasLineOfSight='), 'Enemy ranged combat must respect line of sight');
+assert.ok(game.includes('function terrainHeightAt'), 'Terrain height sampling is missing');
+assert.ok(game.includes('new THREE.PlaneGeometry(300,300,120,120)'), 'Terrain mesh is not subdivided for elevation');
+assert.ok(game.includes('vehicleState.health') && game.includes('VEHICLE CONDITION'), 'Vehicle condition/damage simulation is missing');
+assert.ok(game.includes('function computeBotPath') && game.includes('botPathCache'), 'Obstacle-aware enemy pathfinding is missing');
+assert.ok(game.includes('weaponAttachments') && game.includes("'MAGAZINE'"), 'Weapon attachment pickups are missing');
+assert.ok(game.includes('function playGameSound') && game.includes('startAmbientAudio'), 'Procedural gameplay audio is missing');
+assert.ok(t.includes('data-page="audio"') && t.includes('sfxVolume'), 'Audio settings controls are missing');
+
 
 console.log('MAYUU GAMES smoke tests passed: UI, gameplay entry points, mobile controls and Pages base path.');

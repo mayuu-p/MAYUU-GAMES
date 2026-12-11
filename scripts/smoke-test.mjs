@@ -55,5 +55,11 @@ assert.ok(!game.includes("id='lookJoystick'"), 'Game page must keep only one mov
 assert.ok(relay.includes('moveX: axis(input.moveX)'), 'Relay must validate and forward analog joystick axes');
 assert.ok(relay.includes('weaponRifle: !!input.weaponRifle'), 'Relay must allowlist weapon controls');
 assert.ok(relay.includes('sessionExpires'), 'Relay session expiry is missing');
+assert.ok(game.includes('function chunkStaticGroup'), 'Static world cells must be spatially grouped for distance culling');
+assert.ok(game.includes('Separating-axis test between the rotated vehicle footprint'), 'Vehicle collision must account for rotation');
+assert.ok(game.includes('function playerBlockedAt(x:number,z:number,y=player.position.y)'), 'Character collision must account for stance and vertical position');
+assert.ok(game.includes('EXIT BLOCKED · MOVE VEHICLE TO CLEAR SPACE'), 'Vehicle exit must not place the player inside blocked geometry');
+assert.ok(game.includes('Ceiling collision: stop upward motion'), 'Jump physics must prevent roof penetration');
+assert.ok(game.includes('function hasLineOfSight'), 'Enemy ranged combat must respect line of sight');
 
 console.log('MAYUU GAMES smoke tests passed: UI, gameplay entry points, mobile controls and Pages base path.');

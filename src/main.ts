@@ -296,7 +296,8 @@ const vehicleButton=document.createElement('button');vehicleButton.className='mo
 const vehicleDpad=document.createElement('div');vehicleDpad.id='vehicleDpad';vehicleDpad.className='vehicle-dpad';vehicleDpad.setAttribute('aria-label','Vehicle driving controls');
 vehicleDpad.innerHTML='<button type="button" data-car="up" aria-label="Accelerate">▲</button><button type="button" data-car="left" aria-label="Steer left">◀</button><button type="button" data-car="down" aria-label="Brake and reverse">▼</button><button type="button" data-car="right" aria-label="Steer right">▶</button>';
 document.body.appendChild(vehicleDpad);
-vehicleDpad.querySelectorAll('[data-car]').forEach((button:any)=>{const direction=button.dataset.car;const release=()=>{vehicleControls[direction]=false;button.classList.remove('pressed')};button.addEventListener('pointerdown',(event)=>{event.preventDefault();event.stopPropagation();vehicleControls[direction]=true;button.setPointerCapture?.(event.pointerId);button.classList.add('pressed')});['pointerup','pointercancel','lostpointercapture','pointerleave'].forEach(type=>button.addEventListener(type,release));});
+vehicleDpad.querySelectorAll('[data-car]').forEach((button:any)=>{const direction=button.dataset.car;const release=()=>{vehicleControls[direction]=false;button.classList.remove('pressed')};button.addEventListener('pointerdown',(event)=>{event.preventDefault();event.stopPropagation();vehicleControls[direction]=true;try{button.setPointerCapture(event.pointerId)}catch{}button.classList.add('pressed')});['pointerup','pointercancel','lostpointercapture'].forEach(type=>button.addEventListener(type,release));});
+window.addEventListener('blur',()=>{vehicleControls.up=vehicleControls.down=vehicleControls.left=vehicleControls.right=false;vehicleDpad.querySelectorAll('.pressed').forEach((b:any)=>b.classList.remove('pressed'))});
 function enterOrExitVehicle(){
  if(!started)return;
  if(vehicleState.driving){
@@ -311,10 +312,10 @@ function enterOrExitVehicle(){
   }
   if(!safeExit){vehicleState.driving=true;say('EXIT BLOCKED · MOVE VEHICLE TO CLEAR SPACE');return}
   player.visible=true;player.position.copy(safeExit);player.rotation.y=vehicleState.yaw;
-  vehicleButton.textContent='DRIVE';vehicleDpad.classList.remove('active');say('VEHICLE EXITED');return
+  vehicleButton.textContent='DRIVE';vehicleDpad.classList.remove('active');document.body.classList.remove('vehicle-driving');say('VEHICLE EXITED');return
  }
  if(player.position.distanceTo(jeep.position)>5.5){say('MOVE CLOSER TO VEHICLE');return}
- vehicleState.driving=true;vehicleState.speed=0;vehicleState.yaw=jeep.rotation.y;vehicleState.steer=0;vehicleHealthHud.style.display='block';player.visible=false;player.position.copy(jeep.position);vehicleButton.textContent='EXIT';vehicleDpad.classList.add('active');say('VEHICLE ENTERED · ARROWS DRIVE / STEER');
+ vehicleState.driving=true;vehicleState.speed=0;vehicleState.yaw=jeep.rotation.y;vehicleState.steer=0;vehicleHealthHud.style.display='block';player.visible=false;player.position.copy(jeep.position);vehicleButton.textContent='EXIT';vehicleDpad.classList.add('active');document.body.classList.add('vehicle-driving');say('VEHICLE ENTERED · ARROWS DRIVE / STEER');
 }
 vehicleButton.addEventListener('click',enterOrExitVehicle);
 
@@ -833,7 +834,7 @@ syncLeftFire();window.addEventListener('mayuu-settings-change',syncLeftFire);fir
 let firingPointer=false,fireLoop:number|undefined,lastShotAt=0;
 function beginFiring(event:PointerEvent){event.preventDefault();if(firingPointer)return;firingPointer=true;const firingElement=event.currentTarget as HTMLElement;if(firingElement.id!=='leftFireBtn'){dragging=true;dragPointer=event.pointerId;lastX=event.clientX;lastY=event.clientY;try{firingElement.setPointerCapture(event.pointerId)}catch{}}const now=performance.now();if(now-lastShotAt>110){enhancedShoot();lastShotAt=now}fireLoop=window.setInterval(()=>{if(firingPointer&&performance.now()-lastShotAt>=125){enhancedShoot();lastShotAt=performance.now()}},30)}
 function stopFiring(){firingPointer=false;if(fireLoop!==undefined){clearInterval(fireLoop);fireLoop=undefined}}
-fireButtons.forEach(button=>{button.onclick=null;button.addEventListener('pointerdown',beginFiring);button.addEventListener('pointerup',stopFiring);button.addEventListener('pointercancel',stopFiring);button.addEventListener('pointerleave',stopFiring);button.addEventListener('contextmenu',e=>e.preventDefault())});
+fireButtons.forEach(button=>{button.onclick=null;button.addEventListener('pointerdown',beginFiring);button.addEventListener('pointerup',stopFiring);button.addEventListener('pointercancel',stopFiring);button.addEventListener('lostpointercapture',stopFiring);button.addEventListener('contextmenu',e=>e.preventDefault())});
 window.addEventListener('blur',stopFiring);
 function enhancedReload(){
  if(reloading)return;
@@ -1035,7 +1036,7 @@ function applyControllerInput(input:any){
  remoteActionState={...input};
 }
 function clearControllerInput(){
- remoteControllerConnected=false;remoteMove.x=remoteMove.y=remoteLook.x=remoteLook.y=0;vehicleControls.up=vehicleControls.down=vehicleControls.left=vehicleControls.right=false;vehicleDpad.classList.remove('active');
+ remoteControllerConnected=false;remoteMove.x=remoteMove.y=remoteLook.x=remoteLook.y=0;vehicleControls.up=vehicleControls.down=vehicleControls.left=vehicleControls.right=false;vehicleDpad.classList.toggle('active',!!vehicleState.driving);
  keys.KeyW=keys.KeyS=keys.KeyA=keys.KeyD=keys.ShiftLeft=false;
  setRemoteFire(false);freeLookActive=false;remoteActionState={};
 }

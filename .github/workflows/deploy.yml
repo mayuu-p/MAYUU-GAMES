@@ -57,3 +57,15 @@ jobs:
       - name: Deploy Vite build to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+      - name: Verify live Pages entrypoints
+        shell: bash
+        run: |
+          site="${{ steps.deployment.outputs.page_url }}"
+          test -n "$site"
+          curl --retry 12 --retry-delay 5 --retry-all-errors -fsSL "$site" -o /tmp/mayuu-game-live.html
+          curl --retry 12 --retry-delay 5 --retry-all-errors -fsSL "${site%/}/controller.html" -o /tmp/mayuu-controller-live.html
+          ! grep -Eq 'src/(main|controller)\\.ts' /tmp/mayuu-game-live.html
+          ! grep -Eq 'src/controller\\.ts' /tmp/mayuu-controller-live.html
+          grep -Eq 'assets/[^"]+\\.js' /tmp/mayuu-game-live.html
+          grep -Eq 'assets/[^"]+\\.js' /tmp/mayuu-controller-live.html
+          echo "Live GitHub Pages is serving Vite bundles for both game and controller."

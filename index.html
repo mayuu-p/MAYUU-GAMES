@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>MAYUU GAMES — Battle Royale</title>
 <meta name="description" content="MAYUU GAMES — original browser-based 3D battle royale prototype.">
 <meta name="theme-color" content="#07131d">
@@ -17,6 +17,7 @@
  <div class="inventory panel"><b>LOADOUT</b><div class="slots"><button class="slot active" id="slotRifle">▰<small>RIFLE</small></button><button class="slot" id="slotPistol">◩<small>PISTOL</small></button><button class="slot" id="slotMelee">⚔<small>MELEE</small></button><button class="slot" id="slotMed">✚<small>MED</small></button></div><div class="ammoLine">30 / 90 · QUICK RELOAD</div></div><div class="zoneNotice" id="zoneNotice">SAFE ZONE · STABLE</div><div class="bottom"><div class="panel health">VITALS · <b id="hp">100</b><div class="bar"><i id="healthbar"></i></div><div style="margin-top:7px">AMMO · <b id="ammo">30 / 90</b></div></div><div class="actions"><button class="btn" id="reload">RELOAD</button><button class="btn" id="fire">FIRE</button></div></div>
 </div>
 <div class="mobile" id="mobile"><div class="touchLeft"><div class="joystick" id="joystick"><div class="stickRing"></div><div class="stickKnob" id="stickKnob"></div></div><button class="moveAction" id="sprintBtn">SPRINT</button></div><div class="touchRight"><button class="moveAction" id="crouchBtn">CROUCH</button><button class="fire" id="mobileFire">FIRE</button></div></div>
+<div id="rotateNotice">ROTATE YOUR DEVICE TO LANDSCAPE<span>MAYUU GAMES is designed for landscape gameplay. If auto-rotation is locked, enable screen rotation and turn your device sideways.</span></div>
 <div class="start" id="start"><div class="startcard"><h1>MAYUU <span>GAMES</span></h1><p>LAST STAND<br>Drop into an original island arena. Loot supplies, switch weapons, build cover and survive the shrinking zone.</p><button class="btn" id="startBtn" type="button" onclick="window.__mayuuStartBattle && window.__mayuuStartBattle(); return false;">ENTER BATTLE</button><p class="hint desktopHint">WASD move · Mouse aim · 1/2/3 weapons · E loot · G gloo · R reload · Q aim</p><p class="hint">Mobile: joystick to move · drag the arena to look · AIM / LOOT / GLOO / FIRE controls.</p><p class="hint">Original prototype — not affiliated with Garena Free Fire.</p></div></div>
 <script>
 /* Independent battle-start bridge: remains available even if the game module loads late. */

@@ -576,3 +576,31 @@ body.vehicle-driving #overlay .inventory{opacity:.45;pointer-events:none}
  body.vehicle-driving #mobile #mobileFire{width:76px!important;height:76px!important;right:16px!important;bottom:12px!important}
  body.vehicle-driving #mobile #reloadHudBtn{right:22px!important;bottom:94px!important;width:70px!important;height:38px!important}
 }
+
+
+/* MAYUU liquid-glass controls: ~50% translucent surface with legible labels. */
+#mobile button,.vehicle-dpad button{
+ background:linear-gradient(145deg,rgba(224,249,255,.50),rgba(42,111,139,.50) 52%,rgba(4,25,39,.50))!important;
+ border:1px solid rgba(230,251,255,.76)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(1.65);backdrop-filter:blur(18px) saturate(1.65);
+ box-shadow:inset 0 1px 2px rgba(255,255,255,.72),inset 0 -8px 16px rgba(0,19,34,.22),0 6px 18px rgba(0,0,0,.28),0 0 14px rgba(105,222,255,.22)!important;
+}
+#mobile .vehicleButton{
+ position:fixed!important;right:clamp(18px,5vw,68px)!important;bottom:clamp(110px,19vh,190px)!important;
+ z-index:125!important;min-width:88px!important;min-height:58px!important;
+ border-radius:18px!important;font-size:12px!important;font-weight:950!important;
+ background:linear-gradient(145deg,rgba(214,251,255,.58),rgba(30,136,164,.50) 55%,rgba(5,39,57,.52))!important;
+ box-shadow:inset 0 2px 3px #ffffffa8,inset 0 -7px 14px #001a2a44,0 8px 22px #0007,0 0 22px #62dfff55!important;
+ animation:mayuuLiquidAppear .22s cubic-bezier(.2,.8,.2,1) both;
+}
+#mobile .vehicleButton:active{transform:scale(.94)!important;filter:brightness(1.3)}
+#mobile #mobileFire{
+ background:linear-gradient(145deg,rgba(255,165,151,.64),rgba(211,69,73,.56) 55%,rgba(88,20,35,.56))!important;
+}
+#mobile button::after,.vehicle-dpad button::after{
+ content:"";position:absolute;inset:-60% auto -60% -35%;width:28%;
+ transform:rotate(24deg);background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);
+ animation:mayuuLiquidShine 5.5s ease-in-out infinite;pointer-events:none;
+}
+@keyframes mayuuLiquidAppear{from{opacity:0;transform:translateY(9px) scale(.92)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes mayuuLiquidShine{0%,72%{left:-35%}100%{left:125%}}

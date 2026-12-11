@@ -54,6 +54,8 @@ function road(x,z,w,d){const r=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),ro
 road(0,0,8,190);road(-43,-18,6,90);road(43,22,6,90);
 function house(x,z,w=12,d=10,h=5){
  const g=new THREE.Group();g.position.set(x,0,z);mapGroup.add(g);
+ // Solid building footprint: prevents walking through walls or clipping into the interior in this prototype.
+ obstacles.push(new THREE.Box3(new THREE.Vector3(x-w/2,0,z-d/2),new THREE.Vector3(x+w/2,h+2,z+d/2)));
  const addWall=(sx,sy,sz,px,py,pz,material=concrete)=>{
   const wall=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),material);wall.position.set(px,py,pz);wall.castShadow=true;wall.receiveShadow=true;g.add(wall);
   if(material===concrete)obstacles.push(new THREE.Box3().setFromObject(wall));
@@ -304,6 +306,19 @@ function updateWorldStreaming(now:number){if(now<streamRefreshAt)return;streamRe
 function jumpPlayer(){if(!started||!player.userData.onGround||player.userData.prone)return;player.userData.onGround=false;verticalVelocity=7.2;player.userData.jumping=true;say('JUMP')}
 function deployParachute(){if(!started||player.userData.onGround||player.position.y<.55){say('PARACHUTE NEEDS AIRTIME');return}player.userData.parachuteActive=!player.userData.parachuteActive;parachuteCanopy.visible=player.userData.parachuteActive;say(player.userData.parachuteActive?'PARACHUTE OPEN · SLOW DESCENT':'PARACHUTE CUT')}
 function toggleProne(){player.userData.prone=!player.userData.prone;if(player.userData.prone){player.userData.crouching=false;const cb=document.getElementById('crouchBtn');if(cb)cb.textContent='CROUCH'}const pb=document.getElementById('proneBtn');if(pb)pb.textContent=player.userData.prone?'STAND':'PRONE';say(player.userData.prone?'PRONE':'STANDING')}
+function playerBlockedAt(x:number,z:number){
+ const body=new THREE.Box3(new THREE.Vector3(x-.38,player.position.y+.05,z-.38),new THREE.Vector3(x+.38,player.position.y+1.82,z+.38));
+ if(obstacles.some(obstacle=>obstacle.intersectsBox(body)))return true;
+ if(!vehicleState.driving){
+  const carBounds=new THREE.Box3(new THREE.Vector3(jeep.position.x-1.12,.05,jeep.position.z-1.86),new THREE.Vector3(jeep.position.x+1.12,2.5,jeep.position.z+1.86));
+  if(carBounds.intersectsBox(body))return true;
+ }
+ return false;
+}
+function vehicleBlockedAt(x:number,z:number){
+ const body=new THREE.Box3(new THREE.Vector3(x-1.12,.05,z-1.86),new THREE.Vector3(x+1.12,2.5,z+1.86));
+ return obstacles.some(obstacle=>obstacle.intersectsBox(body));
+}
 function movePlayer(dt){
  const forwardInput=THREE.MathUtils.clamp((keys.KeyW?1:0)-(keys.KeyS?1:0)+(touchMove.y||0),-1,1);
  const sideInput=THREE.MathUtils.clamp((keys.KeyD?1:0)-(keys.KeyA?1:0)+(touchMove.x||0),-1,1);
@@ -320,30 +335,39 @@ function movePlayer(dt){
    vehicleState.speed=THREE.MathUtils.damp(vehicleState.speed,forwardInput*maxSpeed,forwardInput===0?3:5,dt);
   }else vehicleState.speed=THREE.MathUtils.damp(vehicleState.speed,0,2.2,dt);
   const heading=new THREE.Vector3(-Math.sin(vehicleState.yaw),0,-Math.cos(vehicleState.yaw));
-  jeep.position.addScaledVector(heading,vehicleState.speed*dt);
-  jeep.position.x=THREE.MathUtils.clamp(jeep.position.x,-98,98);jeep.position.z=THREE.MathUtils.clamp(jeep.position.z,-98,98);
+  const distance=vehicleState.speed*dt,steps=Math.max(1,Math.ceil(Math.abs(distance)/.18));
+  let collided=false;
+  for(let step=0;step<steps;step++){
+   const nx=THREE.MathUtils.clamp(jeep.position.x+heading.x*distance/steps,-98,98);
+   const nz=THREE.MathUtils.clamp(jeep.position.z+heading.z*distance/steps,-98,98);
+   if(vehicleBlockedAt(nx,nz)){collided=true;break}
+   jeep.position.set(nx,jeep.position.y,nz);
+  }
+  if(collided)vehicleState.speed=0;
   jeep.rotation.y=vehicleState.yaw;jeepWheels.forEach(w=>w.rotation.x+=vehicleState.speed*dt*1.8);
   player.position.copy(jeep.position);player.rotation.y=vehicleState.yaw;player.userData.moving=Math.abs(vehicleState.speed)>.2;player.userData.moveSpeed=Math.abs(vehicleState.speed);
   return;
  }
- const inWater=Math.hypot(player.position.x-69,player.position.z+65)<9.4;player.userData.swimming=inWater;if(inWater){player.userData.onGround=true;verticalVelocity=0;player.position.y=player.userData.diving?-.18:.12;}else if(player.position.y<=0){player.position.y=0;player.userData.diving=false;}
+ const inWater=Math.hypot(player.position.x-69,player.position.z+65)<9.4;player.userData.swimming=inWater;
+ if(inWater){player.userData.onGround=true;verticalVelocity=0;player.position.y=player.userData.diving?-.18:.12}
+ else if(player.position.y<=0){player.position.y=0;player.userData.diving=false}
  const speed=inWater?(player.userData.diving?1.15:2.35):(player.userData.prone?1.05:(player.userData.crouching?2.2:(sprinting?7.8:4.8)));
  if(moving)direction.normalize();
  const desiredVelocity=direction.multiplyScalar(moving?speed:0);
  moveVelocity.lerp(desiredVelocity,1-Math.exp(-(moving?13:17)*dt));
- if(moveVelocity.lengthSq()>.002){
-  const dx=moveVelocity.x*dt,dz=moveVelocity.z*dt;
-  const blockedAt=(x,z)=>{
-   const bounds=new THREE.Box3(new THREE.Vector3(x-.32,.05,z-.32),new THREE.Vector3(x+.32,1.9,z+.32));
-   return nearbyObstacles.some(obstacle=>obstacle.intersectsBox(bounds));
-  };
-  const nextX=THREE.MathUtils.clamp(player.position.x+dx,-100,100);
-  const nextZ=THREE.MathUtils.clamp(player.position.z+dz,-100,100);
-  if(!blockedAt(nextX,player.position.z))player.position.x=nextX;
-  if(!blockedAt(player.position.x,nextZ))player.position.z=nextZ;
-  player.rotation.y=Math.atan2(-direction.x,-direction.z);
+ const dx=moveVelocity.x*dt,dz=moveVelocity.z*dt;
+ const distance=Math.hypot(dx,dz),steps=Math.max(1,Math.ceil(distance/.18));
+ let collidedX=false,collidedZ=false;
+ for(let step=0;step<steps;step++){
+  const sx=dx/steps,sz=dz/steps;
+  const nextX=THREE.MathUtils.clamp(player.position.x+sx,-99.5,99.5);
+  if(!playerBlockedAt(nextX,player.position.z))player.position.x=nextX;else collidedX=true;
+  const nextZ=THREE.MathUtils.clamp(player.position.z+sz,-99.5,99.5);
+  if(!playerBlockedAt(player.position.x,nextZ))player.position.z=nextZ;else collidedZ=true;
  }
- player.userData.moving=moving;
+ if(collidedX)moveVelocity.x=0;if(collidedZ)moveVelocity.z=0;
+ if(moving)player.rotation.y=Math.atan2(-direction.x,-direction.z);
+ player.userData.moving=moving&&moveVelocity.lengthSq()>.002;
  player.userData.moveSpeed=moveVelocity.length();
 }
 function shoot(){
@@ -374,6 +398,21 @@ function reload(){if(reloading||ammo===30||reserve<=0)return;reloading=true;say(
 function say(t:string){document.querySelector('#message')!.textContent=t}
 (document.querySelector('#fire') as HTMLButtonElement).onclick=null;(document.querySelector('#mobileFire') as HTMLButtonElement).onclick=null;(document.querySelector('#reload') as HTMLButtonElement).onclick=reload;
 document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='AltLeft'||e.code==='AltRight'){if(!freeLookActive)freeLookMovementYaw=yaw;freeLookActive=true}if(e.code==='KeyR')enhancedReload();if(e.code==='Space'){e.preventDefault();jumpPlayer()}if(e.code==='KeyP')deployParachute();if(e.code==='KeyC')toggleProne()});document.addEventListener('keyup',e=>{keys[e.code]=false;if(e.code==='AltLeft'||e.code==='AltRight')freeLookActive=false});
+// Independent right virtual joystick: camera orbit only; it never changes player movement input.
+const lookStick=document.createElement('div');lookStick.id='lookJoystick';lookStick.className='joystick lookJoystick';lookStick.setAttribute('aria-label','Right joystick: look around');
+lookStick.innerHTML='<div class="stickRing"></div><div class="stickKnob" id="lookStickKnob"></div>';
+document.getElementById('mobile')?.appendChild(lookStick);
+const lookKnob=lookStick.querySelector('.stickKnob') as HTMLElement;
+const touchLook={x:0,y:0,pointer:null as number|null};
+function updateLookStick(e:PointerEvent){
+ const r=lookStick.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2;
+ const dx=e.clientX-cx,dy=e.clientY-cy,limit=r.width*.34,length=Math.hypot(dx,dy)||1,scale=Math.min(1,limit/length),x=dx*scale,y=dy*scale;
+ touchLook.x=x/limit;touchLook.y=y/limit;lookKnob.style.transform=`translate(${x}px,${y}px)`;
+}
+function resetLookStick(){touchLook.x=0;touchLook.y=0;touchLook.pointer=null;lookKnob.style.transform='translate(0px,0px)'}
+lookStick.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();touchLook.pointer=e.pointerId;lookStick.setPointerCapture(e.pointerId);updateLookStick(e)});
+lookStick.addEventListener('pointermove',e=>{if(e.pointerId===touchLook.pointer)updateLookStick(e)});
+['pointerup','pointercancel','lostpointercapture'].forEach(type=>lookStick.addEventListener(type,resetLookStick));
 const stick=document.getElementById('joystick');const knob=document.getElementById('stickKnob');let stickPointer:number|null=null;if(stick&&knob){const resetStick=()=>{touchMove.x=0;touchMove.y=0;knob.style.transform='translate(0px,0px)';stickPointer=null};stick.addEventListener('pointerdown',e=>{e.preventDefault();stickPointer=e.pointerId;stick.setPointerCapture(e.pointerId);moveStick(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickPointer)moveStick(e)});stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);stick.addEventListener('lostpointercapture',resetStick);function moveStick(e:PointerEvent){const r=stick!.getBoundingClientRect();const cx=r.left+r.width/2,cy=r.top+r.height/2,dx=e.clientX-cx,dy=e.clientY-cy,lim=r.width*.34,len=Math.hypot(dx,dy)||1,k=Math.min(1,lim/len),x=dx*k,y=dy*k;touchMove.x=x/lim;touchMove.y=-y/lim;knob!.style.transform=`translate(${x}px,${y}px)`}}const sprintBtn=document.getElementById('sprintBtn');
 let sprintLatched=false;
 const autoRunBtn=document.createElement('button');autoRunBtn.className='moveAction autoRunButton';autoRunBtn.id='autoRunBtn';autoRunBtn.textContent='AUTO RUN';document.querySelector('.touchLeft')?.appendChild(autoRunBtn);
@@ -387,8 +426,16 @@ let dragging=false,lastX=0,lastY=0;let dragPointer:number|null=null;
 const touchLookPad=document.createElement('div');touchLookPad.id='touchLookPad';touchLookPad.setAttribute('aria-label','Drag to rotate camera and aim');document.body.appendChild(touchLookPad);
 touchLookPad.addEventListener('pointerdown',e=>{if(!started)return;e.preventDefault();dragging=true;dragPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{touchLookPad.setPointerCapture(e.pointerId)}catch{}});
 renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&started){if(e.button===2)toggleAim();else renderer.domElement.requestPointerLock?.()}else if(started){dragging=true;dragPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{renderer.domElement.setPointerCapture(e.pointerId)}catch{}}});document.addEventListener('mousedown',e=>{if(document.pointerLockElement===renderer.domElement&&e.button===0)enhancedShoot()});document.addEventListener('pointerup',e=>{if(dragPointer!==null&&e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointercancel',e=>{if(dragPointer!==null&&e.pointerId===dragPointer){dragging=false;dragPointer=null}});document.addEventListener('pointermove',e=>{const sensitivity=(freeLookActive?gameSettings.freeLook:(aiming?gameSettings.redDot:gameSettings.general))/100*(aiming?.00145:.00235);if(document.pointerLockElement===renderer.domElement){targetYaw-=e.movementX*sensitivity;targetPitch=THREE.MathUtils.clamp(targetPitch-e.movementY*sensitivity*(gameSettings.invertY?-1:1),-.65,.35)}else if(dragging&&(dragPointer===null||e.pointerId===dragPointer)){const touchSensitivity=(freeLookActive?gameSettings.freeLook:(aiming?gameSettings.redDot:gameSettings.general))/100*(aiming?.0022:.0036);targetYaw-=(e.clientX-lastX)*touchSensitivity;targetPitch=THREE.MathUtils.clamp(targetPitch-(e.clientY-lastY)*touchSensitivity*.72*(gameSettings.invertY?-1:1),-.65,.35);lastX=e.clientX;lastY=e.clientY}});
+function requestLandscape(){
+ try{
+  const orientation=(screen as any).orientation;
+  if(orientation?.lock)orientation.lock('landscape').catch(()=>{});
+ }catch{}
+ try{if(innerWidth<innerHeight&&document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().then(()=>{try{(screen as any).orientation?.lock?.('landscape')?.catch(()=>{})}catch{}}).catch(()=>{})}catch{}
+}
 function startGame(){
  if(started)return;
+ requestLandscape();
  started=true;
  const startScreen=document.getElementById('start');
  if(startScreen){
@@ -464,7 +511,7 @@ function applyLiveSettings(){
 }
 window.addEventListener('mayuu-settings-change',applyLiveSettings);
 applyLiveSettings();
-function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0&&gameSettings.autoScale){const ceiling=Math.min(gameSettings.renderScale/100,({smooth:.68,standard:.85,ultra:.95,max:1}[gameSettings.graphics]||.85));const nextScale=frameAverage>18?Math.max(.55,adaptiveScale-.06):frameAverage<12?Math.min(ceiling,adaptiveScale+.025):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,1));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const actorBot=item.actor===player?null:bots.find(b=>b.g===item.actor);const moving=item.actor===player?player.userData.moving:!!actorBot?.g.userData.moving;const sprint=item.actor===player?player.userData.moveSpeed>6.5:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;recoilKick*=Math.exp(-10*dt);if(!player.userData.onGround){verticalVelocity-=(player.userData.parachuteActive?3.8:18)*dt;if(player.userData.parachuteActive)verticalVelocity=Math.max(verticalVelocity,-3.1);player.position.y+=verticalVelocity*dt;if(player.position.y<=0){player.position.y=0;verticalVelocity=0;player.userData.onGround=true;player.userData.jumping=false;player.userData.parachuteActive=false;parachuteCanopy.visible=false}}refreshNearbyObstacles(now);updateWorldStreaming(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);swimButton.style.display=player.userData.swimming?'inline-flex':'none';parachuteButton.style.display=!player.userData.onGround?'inline-flex':'none';parachuteButton.textContent=player.userData.parachuteActive?'CUT CHUTE':'CHUTE';for(let bi=0;bi<bots.length;bi++){
+function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0&&gameSettings.autoScale){const ceiling=Math.min(gameSettings.renderScale/100,({smooth:.68,standard:.85,ultra:.95,max:1}[gameSettings.graphics]||.85));const nextScale=frameAverage>18?Math.max(.55,adaptiveScale-.06):frameAverage<12?Math.min(ceiling,adaptiveScale+.025):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,1));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const actorBot=item.actor===player?null:bots.find(b=>b.g===item.actor);const moving=item.actor===player?player.userData.moving:!!actorBot?.g.userData.moving;const sprint=item.actor===player?player.userData.moveSpeed>6.5:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;if(touchLook.pointer!==null){const lookRate=(gameSettings.freeLook/100)*2.35;targetYaw-=touchLook.x*lookRate*dt;targetPitch=THREE.MathUtils.clamp(targetPitch-touchLook.y*lookRate*dt*(gameSettings.invertY?-1:1),-.65,.35)}recoilKick*=Math.exp(-10*dt);if(!player.userData.onGround){verticalVelocity-=(player.userData.parachuteActive?3.8:18)*dt;if(player.userData.parachuteActive)verticalVelocity=Math.max(verticalVelocity,-3.1);player.position.y+=verticalVelocity*dt;if(player.position.y<=0){player.position.y=0;verticalVelocity=0;player.userData.onGround=true;player.userData.jumping=false;player.userData.parachuteActive=false;parachuteCanopy.visible=false}}refreshNearbyObstacles(now);updateWorldStreaming(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);swimButton.style.display=player.userData.swimming?'inline-flex':'none';parachuteButton.style.display=!player.userData.onGround?'inline-flex':'none';parachuteButton.textContent=player.userData.parachuteActive?'CUT CHUTE':'CHUTE';for(let bi=0;bi<bots.length;bi++){
  const b=bots[bi];if(!b.alive)continue;
  const toPlayer=new THREE.Vector3(player.position.x-b.g.position.x,0,player.position.z-b.g.position.z);
  const distance=toPlayer.length();const toward=toPlayer.clone().normalize();

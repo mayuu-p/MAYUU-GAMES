@@ -38,3 +38,10 @@ Both phones use the relay, so same-Wi-Fi and remote-network use are supported as
 
 ### Current limitations
 This is a first dual-device control prototype, not a finished online battle royale. The current relay is in-memory and must be upgraded to Redis-backed sessions, rate limiting and an authoritative match server before public matches. The spectator is tactical HUD/minimap only; it does not stream the 3D game video. The existing game remains a prototype and needs GLB character/animation, world art, server-authoritative combat, and physical-device performance testing.
+
+
+## Optimized realism upgrade
+
+The approved Android + desktop direction, mixed Blender/GLB asset pipeline, Rapier migration plan, streaming/LOD roadmap and measurable acceptance gates are documented in [docs/REALISM_UPGRADE_PLAN.md](docs/REALISM_UPGRADE_PLAN.md). Runtime asset intake and license requirements are in [public/assets/README.md](public/assets/README.md).
+
+For live renderer diagnostics, open the game with `?debug=1` or press **F3** after the game loads. The overlay reports FPS, frame time, render scale, pixel ratio, triangles, draw calls, geometry count and texture count. These are runtime measurements, not a substitute for physical-device testing.

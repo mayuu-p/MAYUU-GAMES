@@ -507,7 +507,7 @@ function movePlayer(dt){
    spring.compression=THREE.MathUtils.clamp(spring.compression+spring.velocity*dt,.22,.66);
    jeepWheels[wi].position.y=spring.compression;
   }
-  const front=(cornerGround[1]+cornerGround[3])*.5,rear=(cornerGround[0]+cornerGround[2])*.5;
+  const front=(cornerGround[0]+cornerGround[2])*.5,rear=(cornerGround[1]+cornerGround[3])*.5;
   const left=(cornerGround[0]+cornerGround[1])*.5,right=(cornerGround[2]+cornerGround[3])*.5;
   jeep.rotation.x=THREE.MathUtils.damp(jeep.rotation.x,THREE.MathUtils.clamp((rear-front)*.22,-.16,.16),6,dt);
   jeep.rotation.z=THREE.MathUtils.damp(jeep.rotation.z,THREE.MathUtils.clamp((right-left)*.22,-.18,.18),6,dt);
@@ -517,7 +517,7 @@ function movePlayer(dt){
   vehicleHealthHud.style.display='block';vehicleHealthHud.textContent='VEHICLE CONDITION · '+vehicleState.health+'%';
   if(vehicleState.health===0)vehicleState.speed=0;
   jeep.rotation.y=vehicleState.yaw;
-  jeepWheels.forEach((w,index)=>{w.rotation.x+=vehicleState.speed*dt*1.8;if(index<2)w.rotation.y=vehicleState.steer*.28});
+  jeepWheels.forEach((w,index)=>{w.rotation.x+=vehicleState.speed*dt*1.8;if(index===0||index===2)w.rotation.y=vehicleState.steer*.28});
   player.position.copy(jeep.position);player.rotation.y=vehicleState.yaw;player.userData.moving=Math.abs(vehicleState.speed)>.2;player.userData.moveSpeed=Math.abs(vehicleState.speed);
   return;
  }

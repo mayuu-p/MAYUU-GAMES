@@ -20,6 +20,7 @@ function connect(t:string){
 }
 function render(s:any){for(const id of ['hp','ammo','kills','alive','time','zone'])if(s[id]!==undefined)$(id).textContent=String(s[id]);if(s.map){const map=$('miniMap') as HTMLImageElement;if(map.src!==s.map)map.src=s.map}const hp=parseInt(s.hp,10)||0;$('healthFill').style.width=Math.max(0,Math.min(100,hp))+'%'}
 async function pair(){
+ requestLandscape();
  const code=($('pairCode') as HTMLInputElement).value.trim();
  if(!/^\d{6}$/.test(code)){status('Enter the six-digit pairing code.');return}
  try{status('VERIFYING PAIRING CODE…');const r=await fetch(httpBase()+'/api/pair/join',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({code})});const d=await r.json();if(!r.ok)throw new Error(d.error||'Pairing failed');connect(d.controllerToken)}catch(e:any){status(e.message||'Cannot reach game server.')}

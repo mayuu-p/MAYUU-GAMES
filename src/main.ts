@@ -301,6 +301,7 @@ function enterOrExitVehicle(){
  if(!started)return;
  if(vehicleState.driving){
   vehicleState.driving=false;
+  vehicleHealthHud.style.display='none';
   vehicleControls.up=vehicleControls.down=vehicleControls.left=vehicleControls.right=false;
   const offsets=[new THREE.Vector3(2.25,0,0),new THREE.Vector3(-2.25,0,0),new THREE.Vector3(0,0,2.65),new THREE.Vector3(0,0,-2.65)];
   let safeExit:THREE.Vector3|null=null;
@@ -313,7 +314,7 @@ function enterOrExitVehicle(){
   vehicleButton.textContent='DRIVE';vehicleDpad.classList.remove('active');say('VEHICLE EXITED');return
  }
  if(player.position.distanceTo(jeep.position)>5.5){say('MOVE CLOSER TO VEHICLE');return}
- vehicleState.driving=true;vehicleState.speed=0;vehicleState.yaw=jeep.rotation.y;vehicleState.steer=0;player.visible=false;player.position.copy(jeep.position);vehicleButton.textContent='EXIT';vehicleDpad.classList.add('active');say('VEHICLE ENTERED · ARROWS DRIVE / STEER');
+ vehicleState.driving=true;vehicleState.speed=0;vehicleState.yaw=jeep.rotation.y;vehicleState.steer=0;vehicleHealthHud.style.display='block';player.visible=false;player.position.copy(jeep.position);vehicleButton.textContent='EXIT';vehicleDpad.classList.add('active');say('VEHICLE ENTERED · ARROWS DRIVE / STEER');
 }
 vehicleButton.addEventListener('click',enterOrExitVehicle);
 
@@ -509,7 +510,7 @@ function movePlayer(dt){
  if(moving)player.rotation.y=Math.atan2(-direction.x,-direction.z);
  player.userData.moving=moving&&moveVelocity.lengthSq()>.002;
  player.userData.moveSpeed=moveVelocity.length();
- if(player.userData.onGround)player.position.y=terrainHeightAt(player.position.x,player.position.z);
+ if(player.userData.onGround&&!player.userData.swimming)player.position.y=terrainHeightAt(player.position.x,player.position.z);
  if(player.userData.moving&&player.userData.onGround&&performance.now()-lastFootstepAt>(inWater?620:sprinting?300:430)){playGameSound(inWater?'water':'footstep');lastFootstepAt=performance.now()}
 }
 function shoot(){

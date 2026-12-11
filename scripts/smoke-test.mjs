@@ -44,7 +44,7 @@ assert.ok(dual.includes('api.applyControllerInput(input)'), 'Second-screen input
 assert.ok(dual.includes('remote-controller-active'), 'Remote controller must automatically hide/restore game HUD');
 assert.ok(controller.includes('id="moveStick"') && controller.includes('id="lookStick"'), 'Controller must expose two independent joysticks');
 assert.ok(controllerLogic.includes("bindStick('moveStick'") && controllerLogic.includes("bindStick('lookStick'"), 'Both controller joysticks must be wired');
-assert.ok(controllerLogic.includes("pulse('gloo'") && controllerLogic.includes("pulse('vehicle'"), 'Controller utility actions must be wired');
+assert.ok(controllerLogic.includes("['gloo','gloo']") && controllerLogic.includes("['vehicle','vehicle']"), 'Controller utility actions must be wired');
 assert.ok(game.includes('remoteMove.x') && game.includes('remoteLook.x'), 'Game must consume remote movement and camera axes');
 assert.ok(!game.includes("id='lookJoystick'"), 'Game page must keep only one movement joystick');
 assert.ok(relay.includes('moveX: axis(input.moveX)'), 'Relay must validate and forward analog joystick axes');

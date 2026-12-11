@@ -25,12 +25,24 @@ const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPrefere
 scene.add(new THREE.HemisphereLight(0xd9f4ff,0x34452e,2));
 // Procedural positional-free audio: initialized only after a real user gesture for browser autoplay compliance.
 let gameAudio:AudioContext|null=null,lastFootstepAt=0,lastEngineAt=0;
+let ambienceGain:GainNode|null=null,ambienceSource:AudioBufferSourceNode|null=null;
 function initGameAudio(){
  if(gameAudio)return;
  const AudioCtor=(window as any).AudioContext||(window as any).webkitAudioContext;
  if(!AudioCtor)return;
  gameAudio=new AudioCtor();
 }
+function startAmbientAudio(){
+ if(!gameAudio||ambienceSource)return;
+ const size=gameAudio.sampleRate*2,buffer=gameAudio.createBuffer(1,size,gameAudio.sampleRate),data=buffer.getChannelData(0);
+ for(let i=0;i<size;i++)data[i]=(Math.random()*2-1)*.22;
+ const source=gameAudio.createBufferSource(),filter=gameAudio.createBiquadFilter(),gain=gameAudio.createGain();
+ source.buffer=buffer;source.loop=true;filter.type='lowpass';filter.frequency.value=260;
+ gain.gain.value=(Number((gameSettings as any).ambienceVolume??24)/100)*.045;
+ source.connect(filter);filter.connect(gain);gain.connect(gameAudio.destination);source.start();
+ ambienceSource=source;ambienceGain=gain;
+}
+window.addEventListener('mayuu-settings-change',()=>{if(ambienceGain)ambienceGain.gain.setTargetAtTime((Number((gameSettings as any).ambienceVolume??24)/100)*.045,gameAudio!.currentTime,.12)});
 function playGameSound(kind:string){
  if(!gameAudio||gameAudio.state!=='running')return;
  const now=gameAudio.currentTime,osc=gameAudio.createOscillator(),gain=gameAudio.createGain();
@@ -551,7 +563,7 @@ function requestLandscape(){
 }
 function startGame(){
  if(started)return;
- initGameAudio();gameAudio?.resume().catch(()=>{});
+ initGameAudio();gameAudio?.resume().then(()=>startAmbientAudio()).catch(()=>{});
  requestLandscape();
  document.body.classList.add('game-started');
  started=true;

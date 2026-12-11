@@ -46,6 +46,11 @@ assert.ok(controller.includes('id="moveStick"') && controller.includes('id="look
 assert.ok(controllerLogic.includes("bindStick('moveStick'") && controllerLogic.includes("bindStick('lookStick'"), 'Both controller joysticks must be wired');
 assert.ok(controllerLogic.includes("['gloo','gloo']") && controllerLogic.includes("['vehicle','vehicle']"), 'Controller utility actions must be wired');
 assert.ok(game.includes('remoteMove.x') && game.includes('remoteLook.x'), 'Game must consume remote movement and camera axes');
+assert.ok(game.includes('vehicleDpad') && game.includes('vehicleControls.up') && game.includes('vehicleControls.left'), 'Game must expose four working vehicle arrow controls');
+assert.ok(game.includes('vehicleBlockedAt') && game.includes('vehicleState.suspension'), 'Vehicle collision and suspension handling must be present');
+assert.ok(css.includes('#mobile #mobileFire') && css.includes('#mobile #jumpBtn') && css.includes('vehicle-dpad'), 'Mobile HUD must separate fire, jump and vehicle controls');
+assert.ok(controller.includes('id="vehicleDpadRemote"') && controllerLogic.includes("hold('carUp','vehicleUp')"), 'Remote controller must provide four held vehicle arrows');
+assert.ok(relay.includes('vehicleUp: !!input.vehicleUp') && relay.includes('vehicleRight: !!input.vehicleRight'), 'Realtime relay must allow vehicle arrows');
 assert.ok(!game.includes("id='lookJoystick'"), 'Game page must keep only one movement joystick');
 assert.ok(relay.includes('moveX: axis(input.moveX)'), 'Relay must validate and forward analog joystick axes');
 assert.ok(relay.includes('weaponRifle: !!input.weaponRifle'), 'Relay must allowlist weapon controls');

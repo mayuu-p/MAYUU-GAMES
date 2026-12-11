@@ -24,7 +24,17 @@ const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
 const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default',stencil:false,depth:true,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio*(gameSettings.renderScale/100),1));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x8bb6c5,1);renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;touch-action:none;background:transparent;pointer-events:auto;';renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);root.style.background='transparent';root.style.pointerEvents='none';(window as any).__mayuuGameBooted=true;graphicsStatus('3D ENGINE ONLINE');renderer.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();say('GRAPHICS PAUSED — RELOADING SCENE');});renderer.domElement.addEventListener('webglcontextrestored',()=>{say('GRAPHICS RESTORED');renderer.setSize(innerWidth,innerHeight);});
 scene.add(new THREE.HemisphereLight(0xd9f4ff,0x34452e,2));const sun=new THREE.DirectionalLight(0xffe3ba,2.2);sun.position.set(-35,60,25);scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
-const ground=new THREE.Mesh(new THREE.PlaneGeometry(300,300),mat(0x526d4b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+function terrainHeightAt(x:number,z:number){
+ const settlement=Math.hypot(x,z);
+ if(settlement<62||Math.abs(x)<8||Math.abs(x+43)<5||Math.abs(x-43)<5)return 0;
+ const fade=THREE.MathUtils.smoothstep(settlement,58,82);
+ return (1.35*Math.sin(x*.042)*Math.cos(z*.038)+.62*Math.sin((x+z)*.075))*fade;
+}
+const groundGeometry=new THREE.PlaneGeometry(300,300,120,120);
+const groundPositions=groundGeometry.attributes.position;
+for(let i=0;i<groundPositions.count;i++)groundPositions.setZ(i,terrainHeightAt(groundPositions.getX(i),-groundPositions.getY(i)));
+groundGeometry.computeVertexNormals();
+const ground=new THREE.Mesh(groundGeometry,mat(0x526d4b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
 const grid=new THREE.GridHelper(300,60,0x6c8860,0x607c55);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.15;scene.add(grid);
 const obstacles=[];function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);scene.add(m);obstacles.push(new THREE.Box3().setFromObject(m));return m}
 for(let i=0;i<22;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z)<18)continue;let w=4+Math.random()*7,h=2+Math.random()*5,d=4+Math.random()*7;box(x,h/2,z,w,h,d,[0x78847e,0x8a806d,0x65777b][i%3]);}
@@ -235,7 +245,7 @@ function createSoldier(teamColor:number, isPlayer=false){
 }
 const player=createSoldier(0x3b5667,true);player.position.set(0,0,0);player.userData.onGround=true;scene.add(player);
 
-let vehicleState:any={driving:false,speed:0,yaw:0,suspension:0,steer:0};
+let vehicleState:any={driving:false,speed:0,yaw:0,suspension:0,steer:0,health:100,lastImpactAt:0};
 const vehicleControls:any={up:false,down:false,left:false,right:false};
 const jeep=new THREE.Group();jeep.position.set(0,0,27);jeep.visible=true;scene.add(jeep);
 const jeepBody=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,3.35),mat(0x485a45));jeepBody.position.y=.78;jeep.add(jeepBody);
@@ -243,6 +253,9 @@ const jeepCabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.9,1.62),new THREE.Mes
 const jeepNose=new THREE.Mesh(new THREE.BoxGeometry(1.92,.28,.62),mat(0x303a34));jeepNose.position.set(0,.95,-1.72);jeep.add(jeepNose);
 const jeepWheels:THREE.Mesh[]=[];
 for(const x of [-1.03,1.03])for(const z of [-1.05,1.05]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.22,14),mat(0x15191b));w.rotation.z=Math.PI/2;w.position.set(x,.48,z);jeep.add(w);jeepWheels.push(w)}
+const jeepSmoke=new THREE.Mesh(new THREE.SphereGeometry(.42,10,8),new THREE.MeshBasicMaterial({color:0x252b2d,transparent:true,opacity:.22,depthWrite:false}));
+jeepSmoke.position.set(0,2.15,.95);jeepSmoke.visible=false;jeep.add(jeepSmoke);
+const vehicleHealthHud=document.createElement('div');vehicleHealthHud.id='vehicleHealthHud';vehicleHealthHud.textContent='VEHICLE · 100%';vehicleHealthHud.style.cssText='position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:25;padding:7px 12px;border-radius:9px;background:#071923dc;color:#dffaff;font:800 11px system-ui;letter-spacing:.08em;display:none;pointer-events:none';document.body.appendChild(vehicleHealthHud);
 const vehicleButton=document.createElement('button');vehicleButton.className='moveAction vehicleButton';vehicleButton.id='vehicleBtn';vehicleButton.textContent='DRIVE';document.querySelector('.touchRight')?.appendChild(vehicleButton);
 const vehicleDpad=document.createElement('div');vehicleDpad.id='vehicleDpad';vehicleDpad.className='vehicle-dpad';vehicleDpad.setAttribute('aria-label','Vehicle driving controls');
 vehicleDpad.innerHTML='<button type="button" data-car="up" aria-label="Accelerate">▲</button><button type="button" data-car="left" aria-label="Steer left">◀</button><button type="button" data-car="down" aria-label="Brake and reverse">▼</button><button type="button" data-car="right" aria-label="Steer right">▶</button>';
@@ -256,7 +269,7 @@ function enterOrExitVehicle(){
   const offsets=[new THREE.Vector3(2.25,0,0),new THREE.Vector3(-2.25,0,0),new THREE.Vector3(0,0,2.65),new THREE.Vector3(0,0,-2.65)];
   let safeExit:THREE.Vector3|null=null;
   for(const offset of offsets){
-   const candidate=jeep.position.clone().add(offset.clone().applyAxisAngle(new THREE.Vector3(0,1,0),vehicleState.yaw));
+   const candidate=jeep.position.clone().add(offset.clone().applyAxisAngle(new THREE.Vector3(0,1,0),vehicleState.yaw));candidate.y=terrainHeightAt(candidate.x,candidate.z);
    if(!playerBlockedAt(candidate.x,candidate.z,candidate.y)){safeExit=candidate;break}
   }
   if(!safeExit){vehicleState.driving=true;say('EXIT BLOCKED · MOVE VEHICLE TO CLEAR SPACE');return}
@@ -416,10 +429,24 @@ function movePlayer(dt){
    if(vehicleBlockedAt(nx,nz)){collided=true;break}
    jeep.position.set(nx,jeep.position.y,nz);
   }
-  if(collided){vehicleState.speed=0;moveVelocity.set(0,0,0);say('VEHICLE COLLISION · BRAKE')}
-  const suspensionTarget=Math.sin(performance.now()*.012)*Math.min(.045,Math.abs(vehicleState.speed)*.0025);
+  if(collided){
+   const impactSpeed=Math.abs(vehicleState.speed);
+   if(impactSpeed>2.2&&performance.now()-vehicleState.lastImpactAt>550){
+    vehicleState.health=Math.max(0,vehicleState.health-Math.round(impactSpeed*1.35));
+    vehicleState.lastImpactAt=performance.now();
+    say(vehicleState.health===0?'VEHICLE DISABLED · ENGINE DAMAGED':'VEHICLE COLLISION · '+vehicleState.health+'% CONDITION');
+   }
+   vehicleState.speed=0;moveVelocity.set(0,0,0);
+  }
+  const terrainY=terrainHeightAt(jeep.position.x,jeep.position.z);
+  const suspensionTarget=terrainY+Math.sin(performance.now()*.012)*Math.min(.075,Math.abs(vehicleState.speed)*.0035);
   vehicleState.suspension=THREE.MathUtils.damp(vehicleState.suspension,suspensionTarget,10,dt);
   jeep.position.y=vehicleState.suspension;
+  jeepSmoke.visible=vehicleState.health<62;
+  jeepSmoke.scale.setScalar(1+Math.sin(performance.now()*.004)*.12);
+  (jeepSmoke.material as THREE.MeshBasicMaterial).opacity=vehicleState.health<25?.38:.18;
+  vehicleHealthHud.style.display='block';vehicleHealthHud.textContent='VEHICLE CONDITION · '+vehicleState.health+'%';
+  if(vehicleState.health===0)vehicleState.speed=0;
   jeep.rotation.y=vehicleState.yaw;
   jeepWheels.forEach((w,index)=>{w.rotation.x+=vehicleState.speed*dt*1.8;if(index<2)w.rotation.y=vehicleState.steer*.28});
   player.position.copy(jeep.position);player.rotation.y=vehicleState.yaw;player.userData.moving=Math.abs(vehicleState.speed)>.2;player.userData.moveSpeed=Math.abs(vehicleState.speed);
@@ -446,6 +473,7 @@ function movePlayer(dt){
  if(moving)player.rotation.y=Math.atan2(-direction.x,-direction.z);
  player.userData.moving=moving&&moveVelocity.lengthSq()>.002;
  player.userData.moveSpeed=moveVelocity.length();
+ if(player.userData.onGround)player.position.y=terrainHeightAt(player.position.x,player.position.z);
 }
 function shoot(){
  if(!started||hp<=0||reloading)return;
@@ -585,8 +613,8 @@ function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=
  }else{
   player.position.y=nextY;
  }
- if(player.position.y<=0){
-  player.position.y=0;verticalVelocity=0;player.userData.onGround=true;player.userData.jumping=false;
+ if(player.position.y<=terrainHeightAt(player.position.x,player.position.z)){
+  player.position.y=terrainHeightAt(player.position.x,player.position.z);verticalVelocity=0;player.userData.onGround=true;player.userData.jumping=false;
   player.userData.parachuteActive=false;parachuteCanopy.visible=false;
  }
 }refreshNearbyObstacles(now);updateWorldStreaming(now);if(now>=hudRefreshAt){hudRefreshAt=now+120;let mm=String(Math.floor(elapsed/60)).padStart(2,'0'),ss=String(Math.floor(elapsed%60)).padStart(2,'0');document.querySelector('#time')!.textContent=String(mm+':'+ss);updateWorldHUD()}movePlayer(dt);swimButton.style.display=player.userData.swimming?'inline-flex':'none';parachuteButton.style.display=!player.userData.onGround?'inline-flex':'none';parachuteButton.textContent=player.userData.parachuteActive?'CUT CHUTE':'CHUTE';for(let bi=0;bi<bots.length;bi++){

@@ -184,7 +184,9 @@ wss.on('connection', (ws, session) => {
         swim: !!input.swim, inventory: !!input.inventory, autoLoot: !!input.autoLoot,
         freeLook: !!input.freeLook,
         weaponRifle: !!input.weaponRifle, weaponPistol: !!input.weaponPistol,
-        weaponMelee: !!input.weaponMelee
+        weaponMelee: !!input.weaponMelee,
+        vehicleUp: !!input.vehicleUp, vehicleDown: !!input.vehicleDown,
+        vehicleLeft: !!input.vehicleLeft, vehicleRight: !!input.vehicleRight
       };
       send(pair.game, { type: 'input', input: safe });
     }

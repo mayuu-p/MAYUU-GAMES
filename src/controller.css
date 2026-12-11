@@ -2,3 +2,11 @@
 @media(orientation:portrait){#rotateNotice{display:grid;position:fixed;inset:0;z-index:99999;place-content:center;text-align:center;padding:28px;background:#06111bf5;color:#eafaff;font:900 18px/1.5 system-ui;letter-spacing:.06em}#rotateNotice span{display:block;font-size:12px;font-weight:500;color:#a9c6d1;letter-spacing:0;margin-top:10px}body.controller-page>header,body.controller-page>main{visibility:hidden}}
 @media(max-height:520px) and (orientation:landscape){header{height:34px}main{height:calc(100dvh - 34px);padding:6px 10px}#controllerScreen{gap:5px;padding:4px 8px 6px}.spectator{padding:5px 8px}.spectator-grid div{padding:3px 6px}.spectator-grid b{font-size:13px}#miniMap{width:40px;height:40px}.controller-layout{gap:6px}.stick-panel,.action-panel{padding:6px}.joystick{min-width:94px;min-height:94px;width:min(24vh,25vw,160px);height:min(24vh,25vw,160px)}.control{min-height:32px;font-size:8px;padding:4px 2px}.small-control{min-height:27px;margin-top:4px}footer{flex-basis:24px}}
 @media(min-width:1100px) and (orientation:landscape){.controller-layout{grid-template-columns:minmax(190px,1fr) minmax(190px,1fr) minmax(440px,1.7fr)}.action-grid{gap:8px}.control{min-height:44px;font-size:10px}}
+
+/* Vehicle D-pad appears only when the paired player enters a vehicle. */
+.vehicle-dpad-remote{display:grid;grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,38px);gap:5px;justify-content:center;align-self:center;margin:7px auto 0;padding:7px;border:1px solid #8de3ff35;border-radius:12px;background:#06141dcc}
+.vehicle-dpad-remote[hidden]{display:none!important}
+.vehicle-dpad-remote button{border:1px solid #b8efff88;border-radius:9px;background:#15394a;color:#fff;font-size:18px;font-weight:900;touch-action:none;user-select:none}
+.vehicle-dpad-remote #carUp{grid-column:2;grid-row:1}.vehicle-dpad-remote #carLeft{grid-column:1;grid-row:2}.vehicle-dpad-remote #carDown{grid-column:2;grid-row:2}.vehicle-dpad-remote #carRight{grid-column:3;grid-row:2}
+.vehicle-dpad-remote button.pressed{background:#147b9a;transform:scale(.94)}
+@media(max-height:520px) and (orientation:landscape){.vehicle-dpad-remote{grid-template-columns:repeat(3,38px);grid-template-rows:repeat(2,30px);margin-top:4px;padding:4px}.vehicle-dpad-remote button{font-size:14px}}

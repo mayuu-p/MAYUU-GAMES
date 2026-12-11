@@ -22,7 +22,31 @@ if(!root)throw new Error('Game canvas root #game was not found');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb6c5);scene.fog=new THREE.Fog(0x8bb6c5,110,320);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
 const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default',stencil:false,depth:true,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio*(gameSettings.renderScale/100),1));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x8bb6c5,1);renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;touch-action:none;background:transparent;pointer-events:auto;';renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);root.style.background='transparent';root.style.pointerEvents='none';(window as any).__mayuuGameBooted=true;graphicsStatus('3D ENGINE ONLINE');renderer.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();say('GRAPHICS PAUSED — RELOADING SCENE');});renderer.domElement.addEventListener('webglcontextrestored',()=>{say('GRAPHICS RESTORED');renderer.setSize(innerWidth,innerHeight);});
-scene.add(new THREE.HemisphereLight(0xd9f4ff,0x34452e,2));const sun=new THREE.DirectionalLight(0xffe3ba,2.2);sun.position.set(-35,60,25);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xd9f4ff,0x34452e,2));
+// Procedural positional-free audio: initialized only after a real user gesture for browser autoplay compliance.
+let gameAudio:AudioContext|null=null,lastFootstepAt=0,lastEngineAt=0;
+function initGameAudio(){
+ if(gameAudio)return;
+ const AudioCtor=(window as any).AudioContext||(window as any).webkitAudioContext;
+ if(!AudioCtor)return;
+ gameAudio=new AudioCtor();
+}
+function playGameSound(kind:string){
+ if(!gameAudio||gameAudio.state!=='running')return;
+ const now=gameAudio.currentTime,osc=gameAudio.createOscillator(),gain=gameAudio.createGain();
+ const settingsGain=Number((gameSettings as any).sfxVolume??70)/100;
+ const volume=Math.max(0,Math.min(1,settingsGain));
+ const presets:any={shot:[kind==='shot'?115:kind==='footstep'?68:kind==='engine'?52:180,kind==='shot'?.055:kind==='footstep'?.035:.09],reload:[420,.12],hit:[720,.07],footstep:[72,.04],engine:[48,.08],water:[240,.06]};
+ const [frequency,duration]=presets[kind]||[180,.06];
+ osc.type=kind==='shot'?'sawtooth':kind==='footstep'?'triangle':'sine';
+ osc.frequency.setValueAtTime(frequency,now);
+ osc.frequency.exponentialRampToValueAtTime(Math.max(30,frequency*.42),now+duration);
+ gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume*(kind==='shot'?.18:.075)),now+.006);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+ osc.connect(gain);gain.connect(gameAudio.destination);osc.start(now);osc.stop(now+duration+.015);
+}
+document.addEventListener('pointerdown',()=>{initGameAudio();gameAudio?.resume().catch(()=>{})},{once:true,capture:true});
+document.addEventListener('keydown',()=>{initGameAudio();gameAudio?.resume().catch(()=>{})},{once:true,capture:true});
+const sun=new THREE.DirectionalLight(0xffe3ba,2.2);sun.position.set(-35,60,25);scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 function terrainHeightAt(x:number,z:number){
  const settlement=Math.hypot(x,z);
@@ -176,7 +200,7 @@ function createLoot(x,z,type='SUPPLY'){
  const tag=new THREE.Mesh(new THREE.BoxGeometry(.48,.2,.035),mat(0xe8b94f));tag.position.set(0,.43,-.52);g.add(tag);
  lootItems.push({g,type,taken:false});return g;
 }
-[[-5,-8,'SUPPLY'],[7,-22,'AMMO'],[-27,-28,'MEDKIT'],[24,10,'ARMOR'],[42,36,'GLOO'],[-46,20,'AMMO'],[8,54,'SUPPLY'],[17,-46,'MEDKIT'],[-55,4,'GLOO'],[55,52,'ARMOR'],[14,12,'GRENADE']].forEach(p=>createLoot(p[0],p[1],p[2]));
+[[-5,-8,'SUPPLY'],[7,-22,'AMMO'],[-27,-28,'MEDKIT'],[24,10,'ARMOR'],[42,36,'GLOO'],[-46,20,'AMMO'],[8,54,'SUPPLY'],[17,-46,'MEDKIT'],[-55,4,'GLOO'],[55,52,'ARMOR'],[14,12,'GRENADE'],[13,-9,'OPTIC'],[-38,12,'MUZZLE'],[52,-4,'GRIP'],[-61,-18,'MAGAZINE']].forEach(p=>createLoot(p[0],p[1],p[2]));
 function createWreck(x,z){const g=new THREE.Group();g.position.set(x,0,z);g.rotation.y=Math.random()*6.28;scene.add(g);const body=new THREE.Mesh(new THREE.BoxGeometry(1.1,.45,1.7),mat(0x4c554b));body.position.y=.48;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.22,10,8),mat(0x9b7259));head.position.set(0,.72,-.72);g.add(head);for(const sx of [-.48,.48])for(const sz of [-.55,.55]){const leg=new THREE.Mesh(new THREE.BoxGeometry(.2,.2,.65),mat(0x333b35));leg.position.set(sx,.2,sz);g.add(leg)}}
 createWreck(-14,-12);createWreck(32,8);
 let zoneRadius=72;const zoneRing=new THREE.Mesh(new THREE.TorusGeometry(zoneRadius,.22,8,128),new THREE.MeshBasicMaterial({color:0x36c9ff,transparent:true,opacity:.85}));zoneRing.rotation.x=Math.PI/2;zoneRing.position.y=.22;scene.add(zoneRing);
@@ -474,6 +498,7 @@ function movePlayer(dt){
  player.userData.moving=moving&&moveVelocity.lengthSq()>.002;
  player.userData.moveSpeed=moveVelocity.length();
  if(player.userData.onGround)player.position.y=terrainHeightAt(player.position.x,player.position.z);
+ if(player.userData.moving&&player.userData.onGround&&performance.now()-lastFootstepAt>(inWater?620:sprinting?300:430)){playGameSound(inWater?'water':'footstep');lastFootstepAt=performance.now()}
 }
 function shoot(){
  if(!started||hp<=0||reloading)return;
@@ -526,6 +551,7 @@ function requestLandscape(){
 }
 function startGame(){
  if(started)return;
+ initGameAudio();gameAudio?.resume().catch(()=>{});
  requestLandscape();
  document.body.classList.add('game-started');
  started=true;
@@ -657,6 +683,8 @@ updateCamera();tick();addEventListener('resize',()=>{camera.aspect=innerWidth/in
 // ===== MAYUU GAMES: playable battle-royale systems =====
 let selectedWeapon='RIFLE';
 let pistolAmmo=12,pistolReserve=48,armor=50,glooCount=2;
+const weaponAttachments:any={optic:false,muzzle:false,grip:false,magazine:false};
+let rifleMagazine=30;
 
 let aiming=false,safeZoneElapsed=0,zoneDamageClock=0,matchEnded=false;
 function applyAimAssist(dt:number){
@@ -713,7 +741,7 @@ function enhancedShoot(){
   return;
  }
  if(selectedWeapon==='PISTOL'){if(pistolAmmo<=0){say('PISTOL EMPTY · RELOAD');return}pistolAmmo--;recoilKick=Math.min(.13,recoilKick+.014)}
- else {if(ammo<=0){say('RIFLE EMPTY · RELOAD');return}ammo--;recoilKick=Math.min(.13,recoilKick+.022)}
+ else {if(ammo<=0){say('RIFLE EMPTY · RELOAD');return}ammo--;recoilKick=Math.min(.13,recoilKick+(weaponAttachments.grip?.012:.022))}
  refreshAmmo();
  const origin=camera.position.clone(),dir=new THREE.Vector3();camera.getWorldDirection(dir);ray.set(origin,dir);
  const living=bots.filter(b=>b.alive);const hits=ray.intersectObjects(living.map(b=>b.g),true);
@@ -723,7 +751,7 @@ function enhancedShoot(){
   const bot=living.find(b=>{let p=node;while(p){if(p===b.g)return true;p=p.parent}return false});
   if(bot){showHitmarker();bot.hp-=selectedWeapon==='PISTOL'?34:45;if(bot.hp<=0){bot.alive=false;const p=bot.g.position.clone();scene.remove(bot.g);createWreck(p.x,p.z);createLoot(p.x+1,p.z,'AMMO');kills++;setText('kills',String(kills));setText('alive',String(bots.filter(b=>b.alive).length+1));say('ELIMINATION · SUPPLY DROPPED')}else say('HIT CONFIRMED')}
  }
- makeTracer(origin.clone().add(dir.clone().multiplyScalar(1.2)),end);
+ makeTracer(origin.clone().add(dir.clone().multiplyScalar(1.2)),end);playGameSound('shot');
 }
 const fireButtons=[document.getElementById('fire'),document.getElementById('mobileFire')].filter(Boolean) as HTMLElement[];
 const leftFireButton=document.createElement('button');leftFireButton.id='leftFireBtn';leftFireButton.className='fire leftFireButton';leftFireButton.textContent='FIRE';leftFireButton.setAttribute('aria-label','Left fire');
@@ -739,7 +767,7 @@ function enhancedReload(){
  if(reloading)return;
  if(selectedWeapon==='PISTOL'){if(pistolAmmo>=12||pistolReserve<=0)return;reloading=true;say('RELOADING PISTOL');setTimeout(()=>{const n=Math.min(12-pistolAmmo,pistolReserve);pistolAmmo+=n;pistolReserve-=n;reloading=false;refreshAmmo();say('PISTOL READY')},950);return}
  if(selectedWeapon==='MELEE'){say('MELEE READY');return}
- if(ammo>=30||reserve<=0)return;reloading=true;say('RELOADING RIFLE');setTimeout(()=>{const n=Math.min(30-ammo,reserve);ammo+=n;reserve-=n;reloading=false;refreshAmmo();say('RIFLE READY')},1250);
+ if(ammo>=rifleMagazine||reserve<=0)return;reloading=true;say('RELOADING RIFLE');playGameSound('reload');setTimeout(()=>{const n=Math.min(rifleMagazine-ammo,reserve);ammo+=n;reserve-=n;reloading=false;refreshAmmo();say('RIFLE READY')},1250);
 }
 
 document.getElementById('reload').onclick=enhancedReload;
@@ -759,6 +787,11 @@ function pickupNearby(){
  if(!item||item.g.position.distanceTo(player.position)>3.4){say('MOVE CLOSER TO LOOT');return}
  item.taken=true;scene.remove(item.g);
  if(item.type==='AMMO'){reserve+=30;pistolReserve+=12;say('AMMO COLLECTED')}
+ else if(['OPTIC','MUZZLE','GRIP','MAGAZINE'].includes(item.type)){
+  const key=item.type.toLowerCase();weaponAttachments[key]=true;
+  if(key==='magazine'){rifleMagazine=40;ammo=Math.min(rifleMagazine,ammo+10)}
+  say(item.type+' ATTACHMENT EQUIPPED');
+ }
  else if(item.type==='MEDKIT'){medKits++;say('MED KIT COLLECTED · '+medKits)}
  else if(item.type==='ARMOR'){armor=Math.min(100,armor+30);say('ARMOR +30 · '+armor)}
  else if(item.type==='GLOO'){glooCount++;say('GLOO WALL +1 · '+glooCount)}
@@ -787,13 +820,13 @@ function throwGrenade(){
 function updateThrownGrenades(dt){
  for(let i=thrownGrenades.length-1;i>=0;i--){const item=thrownGrenades[i];item.life-=dt;item.velocity.y-=10.5*dt;item.mesh.position.addScaledVector(item.velocity,dt);
   if(item.mesh.position.y<=.16){item.mesh.position.y=.16;item.life=Math.min(item.life,0)}
-  if(item.life<=0){const center=item.mesh.position.clone();scene.remove(item.mesh);item.mesh.geometry.dispose();(item.mesh.material as THREE.Material).dispose();thrownGrenades.splice(i,1);
+  if(item.life<=0){const center=item.mesh.position.clone();playGameSound('hit');scene.remove(item.mesh);item.mesh.geometry.dispose();(item.mesh.material as THREE.Material).dispose();thrownGrenades.splice(i,1);
    const blast=new THREE.Mesh(new THREE.SphereGeometry(1,18,12),new THREE.MeshBasicMaterial({color:0xffb45c,transparent:true,opacity:.38,wireframe:true}));blast.position.copy(center);scene.add(blast);blast.scale.setScalar(7);setTimeout(()=>{scene.remove(blast);blast.geometry.dispose();(blast.material as THREE.Material).dispose()},260);
    for(const bot of bots){if(!bot.alive)continue;const distance=bot.g.position.distanceTo(center);if(distance<7){bot.hp-=Math.round(110*(1-distance/7));if(bot.hp<=0){bot.alive=false;const p=bot.g.position.clone();scene.remove(bot.g);createWreck(p.x,p.z);createLoot(p.x+1,p.z,'SUPPLY');kills++;setText('kills',String(kills));say('GRENADE ELIMINATION')}}}
   }
  }
 }
-function toggleAim(){aiming=!aiming;targetFov=aiming?gameSettings.adsFov:gameSettings.hipFov;aimButton.textContent=aiming?'AIM ON':'AIM';aimButton.classList.toggle('active',aiming);say(aiming?'AIMING · PRECISION SENSITIVITY':'THIRD-PERSON VIEW')}
+function toggleAim(){aiming=!aiming;targetFov=aiming?(weaponAttachments.optic?44:gameSettings.adsFov):gameSettings.hipFov;aimButton.textContent=aiming?'AIM ON':'AIM';aimButton.classList.toggle('active',aiming);say(aiming?'AIMING · PRECISION SENSITIVITY':'THIRD-PERSON VIEW')}
 const freeLookButton=document.createElement('button');freeLookButton.className='moveAction freeLookButton';freeLookButton.id='freeLookBtn';freeLookButton.textContent='EYE';
 document.querySelector('.touchRight')?.insertBefore(freeLookButton,document.getElementById('mobileFire'));
 function beginFreeLook(e){e.preventDefault();if(!freeLookActive)freeLookMovementYaw=yaw;freeLookActive=true;dragging=true;dragPointer=e.pointerId;lastX=e.clientX;lastY=e.clientY;try{freeLookButton.setPointerCapture(e.pointerId)}catch{}freeLookButton.classList.add('active')}
@@ -812,7 +845,7 @@ autoLootButton.addEventListener('click',()=>{autoLootEnabled=!autoLootEnabled;ga
 window.addEventListener('mayuu-settings-change',()=>{autoLootEnabled=gameSettings.autoLoot!==false;autoLootButton.textContent='AUTO LOOT · '+(autoLootEnabled?'ON':'OFF');autoLootButton.classList.toggle('active',autoLootEnabled)});
 const inventoryButton=document.createElement('button');inventoryButton.className='moveAction inventoryButton';inventoryButton.id='inventoryBtn';inventoryButton.textContent='BAG';document.querySelector('.touchRight')?.appendChild(inventoryButton);
 const inventoryPanel=document.createElement('section');inventoryPanel.id='mayuuInventory';inventoryPanel.innerHTML='<header><b>BACKPACK</b><button type="button" data-inv-close>✕</button></header><div class="inventoryStats" id="inventoryStats"></div><div class="inventoryActions"><button type="button" data-med>USE MEDKIT</button><button type="button" data-grenade>THROW GRENADE</button><button type="button" data-gloo>DEPLOY GLOO</button></div>';document.body.appendChild(inventoryPanel);
-function refreshInventory(){const e=document.getElementById('inventoryStats');if(e)e.textContent='MEDKITS '+medKits+' · GRENADES '+grenades+' · GLOO '+glooCount+' · RIFLE '+ammo+'/'+reserve+' · PISTOL '+pistolAmmo+'/'+pistolReserve+' · ARMOR '+armor}
+function refreshInventory(){const e=document.getElementById('inventoryStats');if(e)e.textContent='MEDKITS '+medKits+' · GRENADES '+grenades+' · GLOO '+glooCount+' · RIFLE '+ammo+'/'+reserve+' · PISTOL '+pistolAmmo+'/'+pistolReserve+' · ARMOR '+armor+' · ATTACHMENTS '+Object.keys(weaponAttachments).filter(k=>weaponAttachments[k]).join(', ').toUpperCase()+' (OPTIC / MUZZLE / GRIP / EXT MAG)'}
 inventoryButton.addEventListener('click',()=>{refreshInventory();inventoryPanel.classList.toggle('open')});
 inventoryPanel.querySelector('[data-inv-close]')?.addEventListener('click',()=>inventoryPanel.classList.remove('open'));
 inventoryPanel.querySelector('[data-med]')?.addEventListener('click',()=>{if(medKits>0&&hp<100){medKits--;hp=Math.min(100,hp+40);setText('hp',String(hp));document.getElementById('healthbar').style.width=hp+'%';say('MEDKIT USED')}else say(medKits?'HEALTH FULL':'NO MEDKITS');refreshInventory()});

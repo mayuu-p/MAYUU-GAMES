@@ -629,6 +629,40 @@ function applyLiveSettings(){
 }
 window.addEventListener('mayuu-settings-change',applyLiveSettings);
 applyLiveSettings();
+const botPathCache=new Map<any,{expires:number,path:THREE.Vector3[]}>();
+function computeBotPath(start:THREE.Vector3,goal:THREE.Vector3){
+ const cell=3, sx=Math.round(start.x/cell),sz=Math.round(start.z/cell),gx=Math.round(goal.x/cell),gz=Math.round(goal.z/cell);
+ const blocked=(x:number,z:number)=>{
+  const px=x*cell,pz=z*cell,body=new THREE.Box3(new THREE.Vector3(px-.42,.05,pz-.42),new THREE.Vector3(px+.42,1.9,pz+.42));
+  return obstacles.some(o=>Math.abs((o.min.x+o.max.x)*.5-px)<10&&Math.abs((o.min.z+o.max.z)*.5-pz)<10&&o.intersectsBox(body));
+ };
+ const key=(x:number,z:number)=>x+':'+z,open=[{x:sx,z:sz,g:0,f:Math.hypot(gx-sx,gz-sz)}],came=new Map<string,string>(),cost=new Map<string,number>([[key(sx,sz),0]]),visited=new Set<string>();
+ let found=false,iterations=0;
+ while(open.length&&iterations++<520){
+  open.sort((a,b)=>a.f-b.f);const current=open.shift()!,ck=key(current.x,current.z);
+  if(visited.has(ck))continue;visited.add(ck);
+  if(Math.hypot(current.x-gx,current.z-gz)<=1.1){found=true;break}
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+   const x=current.x+dx,z=current.z+dz,k=key(x,z);
+   if(Math.abs(x-sx)>18||Math.abs(z-sz)>18||visited.has(k)||blocked(x,z))continue;
+   if(dx&&dz&&(blocked(current.x+dx,current.z)||blocked(current.x,current.z+dz)))continue;
+   const next=current.g+(dx&&dz?1.414:1);
+   if(next>=(cost.get(k)??Infinity))continue;
+   cost.set(k,next);came.set(k,ck);open.push({x,z,g:next,f:next+Math.hypot(gx-x,gz-z)});
+  }
+ }
+ if(!found)return [];
+ let cursor=key(gx,gz);
+ if(!came.has(cursor)){
+  const candidates=[...came.keys()].map(k=>({k,dist:Math.hypot(Number(k.split(':')[0])-gx,Number(k.split(':')[1])-gz)})).sort((a,b)=>a.dist-b.dist);
+  if(!candidates.length)return [];cursor=candidates[0].k;
+ }
+ const points:THREE.Vector3[]=[];
+ while(cursor!==key(sx,sz)&&came.has(cursor)){
+  const [x,z]=cursor.split(':').map(Number);points.push(new THREE.Vector3(x*cell,terrainHeightAt(x*cell,z*cell),z*cell));cursor=came.get(cursor)!;
+ }
+ return points.reverse();
+}
 function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=now-lastFrameAt;lastFrameAt=now;frameAverage=frameAverage*.9+frameMs*.1;if(++perfFrameCount%30===0&&gameSettings.autoScale){const ceiling=Math.min(gameSettings.renderScale/100,({smooth:.68,standard:.85,ultra:.95,max:1}[gameSettings.graphics]||.85));const nextScale=frameAverage>18?Math.max(.55,adaptiveScale-.06):frameAverage<12?Math.min(ceiling,adaptiveScale+.025):adaptiveScale;if(Math.abs(nextScale-adaptiveScale)>.001){adaptiveScale=nextScale;renderer.setPixelRatio(Math.min(devicePixelRatio*adaptiveScale,1));renderer.setSize(innerWidth,innerHeight,false)}}const dt=Math.min(clock.getDelta(),.05);for(const actor of [player,...bots.map(b=>b.g)]){if(actor.userData.animatedLegs?.length&&!actor.userData.humanoid){const phase=elapsed* (actor===player?9:7);const amp=actor===player&&player.userData.moving?.42:.0;actor.userData.animatedLegs.forEach((leg:THREE.Mesh,index:number)=>{leg.rotation.x=Math.sin(phase+(index%2)*Math.PI)*amp})}}for(const item of soldierMixers){item.mixer.update(dt);const actorBot=item.actor===player?null:bots.find(b=>b.g===item.actor);const moving=item.actor===player?player.userData.moving:!!actorBot?.g.userData.moving;const sprint=item.actor===player?player.userData.moveSpeed>6.5:false;const desired=moving?(sprint?item.run:item.walk):item.idle;if(desired&&item.current?.getClip()!==desired){const next=item.mixer.clipAction(desired);next.reset().play();item.current?.crossFadeTo(next,.18,true);item.current=next;}}if(started&&hp>0){elapsed+=dt;if(remoteControllerConnected){const lookRate=((aiming?gameSettings.redDot:gameSettings.general)/100)*(aiming?2.35:3.35);targetYaw-=remoteLook.x*lookRate*dt;targetPitch=THREE.MathUtils.clamp(targetPitch-remoteLook.y*lookRate*dt*(gameSettings.invertY?-1:1),-.65,.35)}recoilKick*=Math.exp(-10*dt);if(!player.userData.onGround){
  const gravity=player.userData.parachuteActive?3.8:18;
  verticalVelocity-=gravity*dt;
@@ -672,6 +706,17 @@ function tick(){requestAnimationFrame(tick);const now=performance.now(),frameMs=
   for(const detour of [sideA,sideA.clone().negate()]){
    const tx=b.g.position.x+detour.x*speed*dt,tz=b.g.position.z+detour.z*speed*dt;
    if(!blocked(tx,tz)){b.g.position.set(tx,b.g.position.y,tz);moved=true;break}
+  }
+ }
+ if(!moved&&distance>4){
+  let cached=botPathCache.get(b);
+  if(!cached||cached.expires<now){cached={expires:now+1050,path:computeBotPath(b.g.position,player.position)};botPathCache.set(b,cached)}
+  while(cached.path.length&&cached.path[0].distanceTo(b.g.position)<1.25)cached.path.shift();
+  const waypoint=cached.path[0];
+  if(waypoint){
+   const route=waypoint.clone().sub(b.g.position);route.y=0;route.normalize();
+   const tx=b.g.position.x+route.x*speed*dt,tz=b.g.position.z+route.z*speed*dt;
+   if(!blocked(tx,tz)){b.g.position.x=tx;b.g.position.z=tz;moved=true}
   }
  }
  b.g.userData.moving=moved;

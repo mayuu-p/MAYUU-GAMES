@@ -11,6 +11,7 @@ const controllerLogic = read('../src/controller.ts');
 const relay = read('../backend/server.js');
 const dual = read('../src/dual-mobile.ts');
 const settings = read('../src/settings.ts');
+const performanceMonitor = read('../src/performance-monitor.ts');
 
 const requiredIds = [
   'game', 'start', 'startBtn', 'minimapCanvas', 'compass',
@@ -71,4 +72,8 @@ assert.ok(game.includes('function playGameSound') && game.includes('startAmbient
 assert.ok(settings.includes('data-page="audio"') && settings.includes('sfxVolume'), 'Audio settings controls are missing');
 
 
-console.log('MAYUU GAMES smoke tests passed: UI, gameplay entry points, mobile controls and Pages base path.');
+assert.ok(game.includes("createPerformanceMonitor(renderer)") && game.includes("performanceMonitor.update(now,adaptiveScale)"), 'Runtime performance diagnostics must be wired into the game loop');
+assert.ok(performanceMonitor.includes("getPixelRatio()") && performanceMonitor.includes("info.render.triangles") && performanceMonitor.includes("info.render.calls"), 'MAYUU performance diagnostics must report renderer metrics');
+assert.ok(performanceMonitor.includes("event.code !== 'F3'") && performanceMonitor.includes("debug") , 'Performance diagnostics must be opt-in and toggleable');
+
+console.log('MAYUU GAMES smoke tests passed: UI, gameplay entry points, mobile controls, Pages base path and performance diagnostics.');

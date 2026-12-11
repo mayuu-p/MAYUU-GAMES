@@ -2,7 +2,7 @@ name: Deploy MAYUU GAMES website
 
 on:
   push:
-    branches: [main, feature/dual-mobile-controller]
+    branches: [main, feature/dual-mobile-controller, upgrade/optimized-realism-foundation]
   workflow_dispatch:
 
 permissions:

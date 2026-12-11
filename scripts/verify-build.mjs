@@ -9,6 +9,8 @@ const controller = readFileSync('dist/controller.html', 'utf8');
 const bundlePattern = /assets\/[^"']+\.js/;
 assert.ok(bundlePattern.test(index), 'Game bundle is not referenced by built index');
 assert.ok(!index.includes('src/dual-mobile.ts'), 'Unbundled dual-mobile source URL remains in production HTML');
+assert.ok(!index.includes('src/main.ts'), 'Production game page still requests raw TypeScript instead of a Vite bundle');
+assert.ok(!controller.includes('src/controller.ts'), 'Production controller page still requests raw TypeScript instead of a Vite bundle');
 assert.ok(bundlePattern.test(controller), 'Controller bundle is not referenced by built controller page');
 const assets = readdirSync('dist/assets');
 assert.ok(assets.some((file) => file.endsWith('.js')), 'No JavaScript bundles were emitted');

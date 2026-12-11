@@ -47,7 +47,7 @@ hold('sprint','sprint');hold('fire','fire');hold('leftFire','fire');hold('freeLo
 for(const [id,key] of [
  ['aim','aim'],['reload','reload'],['jump','jump'],['crouch','crouch'],['prone','prone'],['loot','loot'],
  ['gloo','gloo'],['grenade','grenade'],['med','med'],['vehicle','vehicle'],['parachute','parachute'],
- ['swim','swim'],['bag','inventory'],['autoLoot','autoLoot'],['weaponRifle','weaponRifle'],
+ ['swim','swim'],['bag','inventory'],['autoLoot','autoLoot'],['autoLootQuick','autoLoot'],['weaponRifle','weaponRifle'],
  ['weaponPistol','weaponPistol'],['weaponMelee','weaponMelee']
 ] as string[][])pulse(id,key);
 $('disconnect').addEventListener('click',()=>{clearInterval(flushTimer);token='';sessionStorage.removeItem('mayuu.controllerToken');input.moveX=input.moveY=input.lookX=input.lookY=0;flush();const old=socket;socket=null;old?.close();location.href='./controller.html'});

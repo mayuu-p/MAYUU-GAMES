@@ -159,6 +159,7 @@ wss.on('connection', (ws, session) => {
   if (role === 'game') {
     pair.game?.close(4001, 'Replaced');
     pair.game = ws;
+    send(pair.game, { type: 'controller-status', connected: !!pair.controller });
     send(pair.controller, { type: 'controller-status', connected: true });
   } else {
     pair.controller?.close(4001, 'Replaced');

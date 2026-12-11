@@ -41,6 +41,14 @@ assert.ok(controllerLogic.includes("sessionStorage.setItem('mayuu.controllerToke
 assert.ok(game.includes('function applyControllerInput(input:any)'), 'Direct remote game input bridge is missing');
 assert.ok(game.includes('function setRemoteFire(active:boolean)'), 'Remote fire state handler is missing');
 assert.ok(dual.includes('api.applyControllerInput(input)'), 'Second-screen input is not connected to game controls');
+assert.ok(dual.includes('remote-controller-active'), 'Remote controller must automatically hide/restore game HUD');
+assert.ok(controller.includes('id="moveStick"') && controller.includes('id="lookStick"'), 'Controller must expose two independent joysticks');
+assert.ok(controllerLogic.includes("bindStick('moveStick'") && controllerLogic.includes("bindStick('lookStick'"), 'Both controller joysticks must be wired');
+assert.ok(controllerLogic.includes("pulse('gloo'") && controllerLogic.includes("pulse('vehicle'"), 'Controller utility actions must be wired');
+assert.ok(game.includes('remoteMove.x') && game.includes('remoteLook.x'), 'Game must consume remote movement and camera axes');
+assert.ok(!game.includes("id='lookJoystick'"), 'Game page must keep only one movement joystick');
+assert.ok(relay.includes('moveX: axis(input.moveX)'), 'Relay must validate and forward analog joystick axes');
+assert.ok(relay.includes('weaponRifle: !!input.weaponRifle'), 'Relay must allowlist weapon controls');
 assert.ok(relay.includes('sessionExpires'), 'Relay session expiry is missing');
 
 console.log('MAYUU GAMES smoke tests passed: UI, gameplay entry points, mobile controls and Pages base path.');

@@ -16,6 +16,12 @@ let gameToken = sessionStorage.getItem('mayuu.gameToken') || '';
 function send(socket:WebSocket|null, packet:Packet) {
   if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify(packet));
 }
+function setRemoteMode(connected:boolean){
+ document.body.classList.toggle('remote-controller-active',connected);
+ const api=(window as any).__MAYUU_GAME__;
+ if(!connected&&typeof api?.clearControllerInput==='function')api.clearControllerInput();
+ say(connected?'EXTERNAL CONTROLLER ACTIVE · GAME TOUCH HUD HIDDEN':'CONTROLLER DISCONNECTED · GAME TOUCH HUD RESTORED');
+}
 function applyRemoteInput(input:any) {
  const api=(window as any).__MAYUU_GAME__;
  if(typeof api?.applyControllerInput==='function')api.applyControllerInput(input);
@@ -33,8 +39,8 @@ function connectGame(token:string) {
   const socket=new WebSocket(endpoint+'?token='+encodeURIComponent(token));
   gameSocket=socket;
   socket.onopen=()=>{if(gameSocket===socket)say('CONTROLLER LINK READY');};
-  socket.onmessage=e=>{if(gameSocket!==socket)return;try{const p=JSON.parse(e.data);if(p.type==='input')applyRemoteInput(p.input);if(p.type==='controller-status')say(p.connected?'CONTROLLER CONNECTED':'CONTROLLER DISCONNECTED')}catch{}};
-  socket.onclose=()=>{if(gameSocket!==socket)return;gameSocket=null;say('CONTROLLER LINK LOST · RECONNECTING');setTimeout(()=>{if(gameToken===token && !gameSocket)connectGame(token)},1800)};
+  socket.onmessage=e=>{if(gameSocket!==socket)return;try{const p=JSON.parse(e.data);if(p.type==='input')applyRemoteInput(p.input);if(p.type==='controller-status')setRemoteMode(!!p.connected)}catch{}};
+  socket.onclose=()=>{if(gameSocket!==socket)return;gameSocket=null;setRemoteMode(false);say('CONTROLLER LINK LOST · RECONNECTING');setTimeout(()=>{if(gameToken===token && !gameSocket)connectGame(token)},1800)};
   socket.onerror=()=>{if(gameSocket===socket)say('BACKEND CONNECTION FAILED');};
 }
 function say(message:string){const el=document.getElementById('dualStatus');if(el)el.textContent=message}
@@ -66,6 +72,7 @@ function installGameUi(){
   button.addEventListener('click',()=>{document.getElementById('dualMobilePanel')?.classList.add('open');if(gameToken)connectGame(gameToken)});
   document.body.appendChild(button);
   if(gameToken)connectGame(gameToken);
+  window.addEventListener('pagehide',()=>setRemoteMode(false));
   window.setInterval(()=>{if(gameSocket?.readyState===WebSocket.OPEN)send(gameSocket,{type:'state',state:gameState()})},1000);
 }
 if(document.getElementById('game')) {

@@ -73,7 +73,7 @@ function installGameUi(){
   document.body.appendChild(button);
   if(gameToken)connectGame(gameToken);
   window.addEventListener('pagehide',()=>setRemoteMode(false));
-  window.setInterval(()=>{if(gameSocket?.readyState===WebSocket.OPEN)send(gameSocket,{type:'state',state:gameState()})},1000);
+  window.setInterval(()=>{if(gameSocket?.readyState===WebSocket.OPEN)send(gameSocket,{type:'state',state:gameState()})},120);
 }
 if(document.getElementById('game')) {
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',installGameUi,{once:true});else installGameUi();

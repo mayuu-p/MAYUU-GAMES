@@ -438,3 +438,13 @@ html,body,#game{width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-
 #mayuuSettingsToggle{right:28vw!important;bottom:1.5vh!important;top:auto!important}
 #touchLookPad{right:35vw!important;top:18vh!important;bottom:22vh!important;width:30vw!important}
 @media(max-height:520px){#mobile #joystick{width:100px!important;height:100px!important;bottom:3vh!important}#mobile #sprintBtn{bottom:30vh!important}#mobile #autoRunBtn{bottom:21vh!important}#mobile #medHudBtn{bottom:28vh!important}#mobile #autoLootBtn{bottom:20vh!important}#mobile #aimBtn,#mobile #reloadHudBtn,#mobile #freeLookBtn,#mobile #vehicleBtn{bottom:30vh!important}#mobile #jumpBtn,#mobile #glooBtn,#mobile #interactBtn{bottom:13vh!important}#mobile #crouchBtn{bottom:19vh!important}#mobile #mobileFire,#mobile #leftFireBtn,#mobile #proneBtn,#mobile #grenadeBtn,#mobile #inventoryBtn{bottom:4vh!important}}
+
+/* Final left-side spacing pass: keep vitals, utility rail and movement pad in separate zones. */
+#overlay .bottom{position:fixed!important;left:2vw!important;top:31vh!important;bottom:auto!important;display:block!important}
+#overlay .health{width:clamp(150px,20vw,280px)!important}
+#mobile #sprintBtn{left:16vw!important;bottom:38vh!important}
+#mobile #autoRunBtn{left:16vw!important;bottom:30vh!important}
+#mobile #medHudBtn{left:16vw!important;bottom:22vh!important}
+#mobile #autoLootBtn{left:16vw!important;bottom:15vh!important}
+#mobile #leftFireBtn{left:24vw!important;bottom:5vh!important}
+#mayuuSettingsToggle{right:36vw!important;bottom:1.5vh!important;top:auto!important}

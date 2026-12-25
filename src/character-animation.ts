@@ -97,8 +97,9 @@ export function createCharacterAnimator(
 
   const update = (state: CharacterMotion, dt: number) => {
     poseTime += dt;
+    const speed = Math.max(0, Number(state.speed || 0));
     const locomotion = state.moving
-      ? (state.sprinting || (state.speed || 0) > 6.5 ? 'sprint' : 'walk')
+      ? (state.sprinting || speed >= 6.5 ? 'sprint' : speed >= 5.4 ? 'run' : 'walk')
       : 'idle';
     const requested = state.dead && actions.death ? 'death'
       : state.reloading && actions.reload ? 'reload'
@@ -131,7 +132,7 @@ export function createCharacterAnimator(
       reload: state.reloading && !authoredReload ? 1 : 0,
       jump: state.jumping && !authoredJump ? 1 : 0,
       dead: state.dead && !authoredDeath ? 1 : 0,
-      sprint: state.sprinting || (state.speed || 0) > 6.5 ? 1 : 0
+      sprint: state.sprinting || speed >= 6.5 ? 1 : 0
     };
     for (const key of Object.keys(weights) as (keyof typeof weights)[]) {
       weights[key] = THREE.MathUtils.damp(weights[key], targetWeights[key], 10, dt);
@@ -140,11 +141,11 @@ export function createCharacterAnimator(
     const reload = weights.reload, jump = weights.jump, dead = weights.dead, sprint = weights.sprint;
     const breath = Math.sin(poseTime * 1.7) * .018;
     const proceduralLocomotion = state.moving && !(state.sprinting && actions.sprint) && !(state.moving && actions.walk && actions.run);
-    const gaitRate = state.sprinting ? 12.5 : 8.2;
+    const gaitRate = state.sprinting || speed >= 6.5 ? 13.2 : speed >= 5.4 ? 10.2 : 7.4;
     if (state.moving) gaitPhase += dt * gaitRate;
     const gait = proceduralLocomotion ? Math.sin(gaitPhase) : 0;
     const counterGait = proceduralLocomotion ? Math.sin(gaitPhase + Math.PI) : 0;
-    const gaitAmount = proceduralLocomotion ? (state.sprinting ? .92 : .58) : 0;
+    const gaitAmount = proceduralLocomotion ? (state.sprinting || speed >= 6.5 ? .98 : speed >= 5.4 ? .76 : .54) : 0;
 
     // Capture the mixer-authored pose each frame before layering procedural offsets.
     // This prevents cumulative bone/hip drift when an action has no animation track.

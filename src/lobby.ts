@@ -31,7 +31,7 @@ if (!existing) {
     </nav>
     <footer class="ml-footer"><span>© MAYUU GAMES</span><span>PRE-RELEASE BUILD · FEATURES IN DEVELOPMENT</span><span>PC / ANDROID / WEB</span></footer>
     <div class="ml-toast" role="status" aria-live="polite"></div>
-    <div class="ml-intro"><div class="ml-intro-logo">MAYUU <b>GAMES</b></div><div class="ml-intro-line"></div><p>ORIGINAL BATTLE ROYALE EXPERIENCE</p></div>
+    <div class="ml-intro" aria-label="MAYUU GAMES cinematic opening"><div class="ml-intro-studio">AN ORIGINAL INTERACTIVE EXPERIENCE</div><div class="ml-intro-logo">MAYUU <b>GAMES</b></div><div class="ml-intro-line"></div><div class="ml-intro-title">LAST <strong>STAND</strong></div><p>THE ISLAND IS WAITING</p><div class="ml-intro-scan"></div></div>
   `;
   document.body.appendChild(root);
   mountGate();

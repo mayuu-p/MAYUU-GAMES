@@ -57,13 +57,21 @@ export function createCharacterAnimator(
   const actions = {
     idle: clip(/idle/i),
     walk: clip(/walk/i),
-    run: clip(/run/i)
+    run: clip(/run/i),
+    sprint: clip(/sprint/i),
+    jump: clip(/jump/i),
+    crouch: clip(/crouch/i),
+    prone: clip(/prone|crawl/i),
+    aim: clip(/aim|rifle.?idle/i),
+    reload: clip(/reload/i),
+    death: clip(/death|die|dying/i)
   };
   let current: THREE.AnimationAction | null = null;
   let currentName = '';
   let poseTime = 0;
   let recoil = 0;
   let reloadPulse = 0;
+  const weights = { crouch: 0, prone: 0, aim: 0, reload: 0, jump: 0, dead: 0, sprint: 0 };
   const appliedPose = new Map<THREE.Object3D, { rotation: THREE.Vector3; y: number }>();
 
   const setBase = (name: keyof typeof actions) => {
@@ -80,10 +88,18 @@ export function createCharacterAnimator(
 
   const update = (state: CharacterMotion, dt: number) => {
     poseTime += dt;
-    const locomotion = state.dead ? 'idle' : state.moving
-      ? (state.sprinting || (state.speed || 0) > 6.5 ? 'run' : 'walk')
+    const locomotion = state.moving
+      ? (state.sprinting || (state.speed || 0) > 6.5 ? 'sprint' : 'walk')
       : 'idle';
-    setBase(locomotion as keyof typeof actions);
+    const requested = state.dead && actions.death ? 'death'
+      : state.reloading && actions.reload ? 'reload'
+      : state.jumping && actions.jump ? 'jump'
+      : state.prone && actions.prone ? 'prone'
+      : state.crouching && actions.crouch ? 'crouch'
+      : state.aiming && actions.aim ? 'aim'
+      : locomotion;
+    const base = requested === 'sprint' && !actions.sprint ? 'run' : requested;
+    setBase(base as keyof typeof actions);
     // Remove last frame's procedural layer before the mixer evaluates this frame.
     for (const [bone, offset] of appliedPose) {
       bone.rotation.x -= offset.rotation.x;
@@ -94,12 +110,25 @@ export function createCharacterAnimator(
     appliedPose.clear();
     mixer.update(dt);
 
-    const crouch = state.crouching ? 1 : 0;
-    const prone = state.prone ? 1 : 0;
-    const aim = state.aiming ? 1 : 0;
-    const reload = state.reloading ? 1 : 0;
-    const jump = state.jumping ? 1 : 0;
-    const dead = state.dead ? 1 : 0;
+    const authoredStance = (state.prone && !!actions.prone) || (state.crouching && !!actions.crouch);
+    const authoredAim = state.aiming && !!actions.aim;
+    const authoredReload = state.reloading && !!actions.reload;
+    const authoredJump = state.jumping && !!actions.jump;
+    const authoredDeath = state.dead && !!actions.death;
+    const targetWeights = {
+      crouch: state.crouching && !authoredStance ? 1 : 0,
+      prone: state.prone && !actions.prone ? 1 : 0,
+      aim: state.aiming && !authoredAim ? 1 : 0,
+      reload: state.reloading && !authoredReload ? 1 : 0,
+      jump: state.jumping && !authoredJump ? 1 : 0,
+      dead: state.dead && !authoredDeath ? 1 : 0,
+      sprint: state.sprinting || (state.speed || 0) > 6.5 ? 1 : 0
+    };
+    for (const key of Object.keys(weights) as (keyof typeof weights)[]) {
+      weights[key] = THREE.MathUtils.damp(weights[key], targetWeights[key], 10, dt);
+    }
+    const crouch = weights.crouch, prone = weights.prone, aim = weights.aim;
+    const reload = weights.reload, jump = weights.jump, dead = weights.dead, sprint = weights.sprint;
     const breath = Math.sin(poseTime * 1.7) * .018;
 
     // Capture the mixer-authored pose each frame before layering procedural offsets.
@@ -116,11 +145,11 @@ export function createCharacterAnimator(
       appliedPose.set(bone, previous);
     };
     applyPose(bones.hips, new THREE.Vector3(prone * 1.12 + dead * 1.25, 0, 0), -crouch * .28 - prone * .72 + jump * .04);
-    applyPose(bones.spine, new THREE.Vector3(-crouch * .12 - prone * .7 - aim * .12 + breath, 0, dead * .18));
+    applyPose(bones.spine, new THREE.Vector3(-crouch * .12 - prone * .7 - aim * .12 - sprint * .13 + breath, 0, dead * .18));
     applyPose(bones.chest, new THREE.Vector3(-aim * .12 - reload * .08 + (state.shooting ? -.12 : 0), 0, 0));
     applyPose(bones.head, new THREE.Vector3(aim * .07 + dead * .22, 0, 0));
-    applyPose(bones.leftThigh, new THREE.Vector3(crouch * -.68 + prone * -1.05, 0, 0));
-    applyPose(bones.rightThigh, new THREE.Vector3(crouch * -.68 + prone * -1.05, 0, 0));
+    applyPose(bones.leftThigh, new THREE.Vector3(crouch * -.68 + prone * -1.05 + jump * -.24, 0, 0));
+    applyPose(bones.rightThigh, new THREE.Vector3(crouch * -.68 + prone * -1.05 + jump * -.24, 0, 0));
 
     // Rifle-ready pose: bring both arms forward. Reload adds a brief left-hand
     // movement; firing adds a decaying recoil impulse on the upper body.
@@ -131,7 +160,7 @@ export function createCharacterAnimator(
     applyPose(bones.leftUpperArm, new THREE.Vector3(-aim * .62 - reloadPulse * .24, 0, 0));
     applyPose(bones.rightForeArm, new THREE.Vector3(-aim * .3 - reload * .18, 0, 0));
     applyPose(bones.leftForeArm, new THREE.Vector3(-aim * .38 + reloadPulse * .32, 0, 0));
-    actor.userData.animationState = dead ? 'DEATH' : state.reloading ? 'RELOAD' : state.shooting ? 'SHOOT' :
+    actor.userData.animationState = state.dead ? 'DEATH' : state.reloading ? 'RELOAD' : state.shooting ? 'SHOOT' :
       state.prone ? 'PRONE' : state.crouching ? 'CROUCH' : state.jumping ? 'JUMP' :
       aim ? 'AIM' : locomotion.toUpperCase();
   };

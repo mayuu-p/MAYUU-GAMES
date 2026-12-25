@@ -6,7 +6,7 @@ const css=fs.readFileSync('src/orientation.css','utf8');
 const manifest=JSON.parse(fs.readFileSync('manifest.webmanifest','utf8'));
 const checks=[
  ['orientation module loaded',fs.readFileSync('src/main.ts','utf8').includes("import './orientation.css'")],
- ['portrait gate exists',lobby.includes('mayuuOrientationGate')],
+ ['portrait gate is mounted by the orientation module',orientation.includes("gate.id = 'mayuuOrientationGate'")&&lobby.includes('mountGate()')],
  ['landscape lock requested',orientation.includes("orientation.lock('landscape')")],
  ['portrait gameplay blocked',css.includes('orientation:portrait')&&css.includes('#mayuuOrientationGate')],
  ['game entry blocked in portrait',lobby.includes('if (isPortraitPhone())')],

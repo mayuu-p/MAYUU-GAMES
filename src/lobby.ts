@@ -1,5 +1,5 @@
 import './lobby.css';
-import { requestLandscape, isPortraitPhone } from './orientation';
+import { requestLandscape, isPortraitPhone, mountGate } from './orientation';
 
 type GameWindow = Window & {
   startMayuuBattle?: () => void;
@@ -34,6 +34,7 @@ if (!existing) {
     <div class="ml-intro"><div class="ml-intro-logo">MAYUU <b>GAMES</b></div><div class="ml-intro-line"></div><p>ORIGINAL BATTLE ROYALE EXPERIENCE</p></div>
   `;
   document.body.appendChild(root);
+  mountGate();
 
   const toast = (message: string) => {
     const el = root.querySelector('.ml-toast') as HTMLElement;

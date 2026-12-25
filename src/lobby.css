@@ -18,3 +18,13 @@
 @keyframes ml-line{to{width:min(260px,55vw)}}@keyframes ml-rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}@keyframes ml-pan{to{transform:scale(1.12) translateX(-1.5%)}}
 @media(max-width:700px){#mayuuLobby .ml-top{height:65px}.ml-online{font-size:7px}.ml-main{align-items:flex-end;padding:20px 22px 30px}.ml-copy{width:100%;padding-bottom:15px}.ml-copy h1{font-size:clamp(58px,17vw,94px);margin:14px 0}.ml-desc{font-size:12px}.ml-actions{margin-top:20px}.ml-actions button{height:45px;padding:0 14px}.ml-primary{min-width:155px}.ml-mode{margin-top:18px}.ml-nav{grid-template-columns:repeat(5,minmax(74px,1fr));overflow-x:auto;padding:0 8px}.ml-nav button{min-height:58px;padding:9px 7px;font-size:8px}.ml-nav button small{font-size:7px}.ml-footer{font-size:6px!important;gap:8px}.ml-footer span:nth-child(2){display:none}.ml-soldier{display:none}}
 @media(min-width:701px) and (max-height:600px){#mayuuLobby .ml-main{padding-top:10px;padding-bottom:10px}.ml-copy h1{font-size:72px;margin:12px 0}.ml-nav button{min-height:55px}}
+
+#mayuuOrientationGate{display:none;position:absolute;inset:0;z-index:30;place-items:center;padding:22px;background:rgba(3,9,14,.97);backdrop-filter:blur(18px);text-align:center}
+#mayuuOrientationGate .mo-card{max-width:390px}
+#mayuuOrientationGate .mo-icon{font-size:58px;color:#70caff;line-height:1.2;animation:mo-turn 2s ease-in-out infinite}
+#mayuuOrientationGate .mo-kicker{font-size:9px;letter-spacing:.22em;color:#70caff;font-weight:900}
+#mayuuOrientationGate h2{font-size:clamp(24px,7vw,38px);letter-spacing:-.04em;margin:12px 0}
+#mayuuOrientationGate p:not(.mo-kicker){font-size:13px;line-height:1.6;color:#aabdc7}
+#mayuuOrientationGate button{margin-top:16px;padding:13px 18px;border:0;background:#70caff;color:#06121b;font-weight:900;letter-spacing:.1em}
+@keyframes mo-turn{50%{transform:rotate(-90deg)}}
+@media(orientation:portrait) and (pointer:coarse) and (max-width:900px){#mayuuOrientationGate{display:grid}#mayuuLobby .ml-top,#mayuuLobby .ml-main,#mayuuLobby .ml-nav,#mayuuLobby .ml-footer{visibility:hidden}#mayuuLobby .ml-intro{display:none}}

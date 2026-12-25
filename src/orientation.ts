@@ -1,5 +1,5 @@
 const coarsePointer = window.matchMedia('(pointer: coarse)').matches;
-const root = document.getElementById('mayuuLobby');
+function lobbyRoot(): HTMLElement | null { return document.getElementById('mayuuLobby'); }
 
 function isPortraitPhone(): boolean {
   return coarsePointer && window.innerWidth < window.innerHeight;
@@ -18,6 +18,7 @@ async function requestLandscape(): Promise<boolean> {
   return !isPortraitPhone();
 }
 function mountGate(): void {
+  const root = lobbyRoot();
   if (!root || document.getElementById('mayuuOrientationGate')) return;
   const gate = document.createElement('div');
   gate.id = 'mayuuOrientationGate';
@@ -28,7 +29,6 @@ function mountGate(): void {
   root.appendChild(gate);
   gate.querySelector('#moRetry')?.addEventListener('click', () => { void requestLandscape(); });
 }
-mountGate();
 syncOrientationGate();
 void requestLandscape();
 window.addEventListener('resize', syncOrientationGate, { passive: true });
@@ -37,4 +37,4 @@ document.addEventListener('fullscreenchange', syncOrientationGate);
 document.addEventListener('pointerdown', () => {
   if (isPortraitPhone()) void requestLandscape();
 }, { passive: true });
-export { requestLandscape, isPortraitPhone };
+export { requestLandscape, isPortraitPhone, mountGate };

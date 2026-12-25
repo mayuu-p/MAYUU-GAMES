@@ -1,0 +1,126 @@
+import * as THREE from 'three';
+
+export type CharacterMotion = {
+  moving?: boolean;
+  speed?: number;
+  sprinting?: boolean;
+  crouching?: boolean;
+  prone?: boolean;
+  jumping?: boolean;
+  aiming?: boolean;
+  reloading?: boolean;
+  shooting?: boolean;
+  dead?: boolean;
+};
+
+type RigBones = {
+  hips?: THREE.Object3D;
+  spine?: THREE.Object3D;
+  chest?: THREE.Object3D;
+  head?: THREE.Object3D;
+  leftUpperArm?: THREE.Object3D;
+  rightUpperArm?: THREE.Object3D;
+  leftForeArm?: THREE.Object3D;
+  rightForeArm?: THREE.Object3D;
+  leftThigh?: THREE.Object3D;
+  rightThigh?: THREE.Object3D;
+};
+
+const findBone = (root: THREE.Object3D, names: string[]) =>
+  names.map(name => root.getObjectByName(name)).find(Boolean) || undefined;
+
+/**
+ * Animation state machine for the bundled Mixamo Soldier rig.
+ * Uses authored Idle/Walk/Run clips when present and procedural additive
+ * poses for stances/actions for which that source asset has no authored clip.
+ */
+export function createCharacterAnimator(
+  actor: THREE.Object3D,
+  humanoid: THREE.Object3D,
+  mixer: THREE.AnimationMixer,
+  clips: THREE.AnimationClip[]
+) {
+  const bones: RigBones = {
+    hips: findBone(humanoid, ['mixamorigHips', 'Hips']),
+    spine: findBone(humanoid, ['mixamorigSpine', 'Spine']),
+    chest: findBone(humanoid, ['mixamorigSpine2', 'mixamorigChest', 'Spine2', 'Chest']),
+    head: findBone(humanoid, ['mixamorigHead', 'Head']),
+    leftUpperArm: findBone(humanoid, ['mixamorigLeftArm', 'LeftArm']),
+    rightUpperArm: findBone(humanoid, ['mixamorigRightArm', 'RightArm']),
+    leftForeArm: findBone(humanoid, ['mixamorigLeftForeArm', 'LeftForeArm']),
+    rightForeArm: findBone(humanoid, ['mixamorigRightForeArm', 'RightForeArm']),
+    leftThigh: findBone(humanoid, ['mixamorigLeftUpLeg', 'LeftUpLeg']),
+    rightThigh: findBone(humanoid, ['mixamorigRightUpLeg', 'RightUpLeg'])
+  };
+
+  const clip = (pattern: RegExp) => clips.find(item => pattern.test(item.name));
+  const actions = {
+    idle: clip(/idle/i),
+    walk: clip(/walk/i),
+    run: clip(/run/i)
+  };
+  let current: THREE.AnimationAction | null = null;
+  let currentName = '';
+  let poseTime = 0;
+  let recoil = 0;
+  let reloadPulse = 0;
+
+  const setBase = (name: keyof typeof actions) => {
+    const nextClip = actions[name];
+    if (!nextClip || currentName === name) return;
+    const next = mixer.clipAction(nextClip);
+    next.reset().fadeIn(.18).play();
+    current?.fadeOut(.18);
+    current = next;
+    currentName = name;
+  };
+
+  setBase('idle');
+
+  const update = (state: CharacterMotion, dt: number) => {
+    poseTime += dt;
+    const locomotion = state.dead ? 'idle' : state.moving
+      ? (state.sprinting || (state.speed || 0) > 6.5 ? 'run' : 'walk')
+      : 'idle';
+    setBase(locomotion as keyof typeof actions);
+    mixer.update(dt);
+
+    const crouch = state.crouching ? 1 : 0;
+    const prone = state.prone ? 1 : 0;
+    const aim = state.aiming ? 1 : 0;
+    const reload = state.reloading ? 1 : 0;
+    const jump = state.jumping ? 1 : 0;
+    const dead = state.dead ? 1 : 0;
+    const breath = Math.sin(poseTime * 1.7) * .018;
+
+    if (bones.hips) {
+      bones.hips.position.y += -crouch * .28 - prone * .72 + jump * .04;
+      bones.hips.rotation.x += prone * 1.12 + dead * 1.25;
+    }
+    if (bones.spine) {
+      bones.spine.rotation.x += -crouch * .12 - prone * .7 - aim * .12 + breath;
+      bones.spine.rotation.z += dead * .18;
+    }
+    if (bones.chest) {
+      bones.chest.rotation.x += -aim * .12 - reload * .08 + (state.shooting ? -.12 : 0);
+    }
+    if (bones.head) bones.head.rotation.x += aim * .07 + dead * .22;
+    if (bones.leftThigh) bones.leftThigh.rotation.x += crouch * -.68 + prone * -1.05;
+    if (bones.rightThigh) bones.rightThigh.rotation.x += crouch * -.68 + prone * -1.05;
+
+    // Rifle-ready pose: bring both arms forward. Reload adds a brief left-hand
+    // movement; firing adds a decaying recoil impulse on the upper body.
+    recoil = Math.max(0, recoil - dt * 4.8);
+    if (state.shooting) recoil = Math.min(1, recoil + .7);
+    reloadPulse = state.reloading ? Math.min(1, reloadPulse + dt * 3.2) : Math.max(0, reloadPulse - dt * 4);
+    if (bones.rightUpperArm) bones.rightUpperArm.rotation.x += -aim * .48 - reload * .12 - recoil * .16;
+    if (bones.leftUpperArm) bones.leftUpperArm.rotation.x += -aim * .62 - reloadPulse * .24;
+    if (bones.rightForeArm) bones.rightForeArm.rotation.x += -aim * .3 - reload * .18;
+    if (bones.leftForeArm) bones.leftForeArm.rotation.x += -aim * .38 + reloadPulse * .32;
+    actor.userData.animationState = dead ? 'DEATH' : state.reloading ? 'RELOAD' : state.shooting ? 'SHOOT' :
+      state.prone ? 'PRONE' : state.crouching ? 'CROUCH' : state.jumping ? 'JUMP' :
+      aim ? 'AIM' : locomotion.toUpperCase();
+  };
+
+  return { update, bones, actions };
+}

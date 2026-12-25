@@ -1,4 +1,5 @@
 import './lobby.css';
+import { requestLandscape, isPortraitPhone } from './orientation';
 
 type GameWindow = Window & {
   startMayuuBattle?: () => void;
@@ -41,6 +42,7 @@ if (!existing) {
     window.setTimeout(() => el.classList.remove('show'), 2600);
   };
   const enter = (training = false) => {
+    if (isPortraitPhone()) { toast('Rotate your device to landscape to play.'); void requestLandscape(); return; }
     const start = () => {
       root.classList.add('ml-leaving');
       window.setTimeout(() => {
@@ -49,11 +51,12 @@ if (!existing) {
         if (training) window.dispatchEvent(new CustomEvent('mayuu-training-requested'));
       }, 550);
     };
-    if (w.startMayuuBattle) enterFullscreen().finally(start);
+    if (w.startMayuuBattle) enterFullscreen().then(() => { if (!isPortraitPhone()) start(); else toast('Landscape orientation is required.'); });
     else {
       window.addEventListener('mayuu-start-battle', start, { once: true });
-      enterFullscreen().finally(() => {
-        if (w.startMayuuBattle) start();
+      enterFullscreen().then(() => {
+        if (isPortraitPhone()) toast('Landscape orientation is required.');
+        else if (w.startMayuuBattle) start();
         else toast('Game is still loading. Please wait a moment.');
       });
     }

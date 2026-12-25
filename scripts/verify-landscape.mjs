@@ -14,9 +14,9 @@ const checks=[
  ['orientation module loaded',fs.readFileSync('src/main.ts','utf8').includes("import './orientation.css'")],
  ['portrait gate is mounted by the orientation module',orientation.includes("gate.id = 'mayuuOrientationGate'")&&lobby.includes('mountGate()')],
  ['landscape lock requested',orientation.includes("orientation.lock('landscape')")],
- ['portrait gameplay blocked',css.includes('orientation:portrait')&&css.includes('#mayuuOrientationGate')],
- ['game entry blocked in portrait',lobby.includes('if (isPortraitPhone())')],
- ['rotate guidance available',html.includes('ROTATE YOUR DEVICE TO LANDSCAPE')],
+ ['portrait gameplay blocked',css.includes('rotate(90deg)')&&css.includes('#rotateNotice,#mayuuOrientationGate')],
+ ['portrait entry allowed in rotated landscape viewport',!lobby.includes("Rotate your device to landscape to play.")],
+ ['portrait rotate prompt hidden',css.includes('#rotateNotice,#mayuuOrientationGate')],
  ['PWA landscape orientation declared',manifest.orientation==='landscape'],
  ['fullscreen requested before lock',orientation.includes('requestFullscreen')]
 ];

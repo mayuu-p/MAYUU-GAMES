@@ -64,6 +64,7 @@ export function createCharacterAnimator(
   let poseTime = 0;
   let recoil = 0;
   let reloadPulse = 0;
+  const appliedPose = new Map<THREE.Object3D, { rotation: THREE.Vector3; y: number }>();
 
   const setBase = (name: keyof typeof actions) => {
     const nextClip = actions[name];
@@ -83,6 +84,14 @@ export function createCharacterAnimator(
       ? (state.sprinting || (state.speed || 0) > 6.5 ? 'run' : 'walk')
       : 'idle';
     setBase(locomotion as keyof typeof actions);
+    // Remove last frame's procedural layer before the mixer evaluates this frame.
+    for (const [bone, offset] of appliedPose) {
+      bone.rotation.x -= offset.rotation.x;
+      bone.rotation.y -= offset.rotation.y;
+      bone.rotation.z -= offset.rotation.z;
+      bone.position.y -= offset.y;
+    }
+    appliedPose.clear();
     mixer.update(dt);
 
     const crouch = state.crouching ? 1 : 0;
@@ -97,12 +106,14 @@ export function createCharacterAnimator(
     // This prevents cumulative bone/hip drift when an action has no animation track.
     const applyPose = (bone: THREE.Object3D | undefined, rotation: THREE.Vector3, yOffset = 0) => {
       if (!bone) return;
-      bone.rotation.set(
-        bone.rotation.x + rotation.x,
-        bone.rotation.y + rotation.y,
-        bone.rotation.z + rotation.z
-      );
+      bone.rotation.x += rotation.x;
+      bone.rotation.y += rotation.y;
+      bone.rotation.z += rotation.z;
       bone.position.y += yOffset;
+      const previous = appliedPose.get(bone) || { rotation: new THREE.Vector3(), y: 0 };
+      previous.rotation.add(rotation);
+      previous.y += yOffset;
+      appliedPose.set(bone, previous);
     };
     applyPose(bones.hips, new THREE.Vector3(prone * 1.12 + dead * 1.25, 0, 0), -crouch * .28 - prone * .72 + jump * .04);
     applyPose(bones.spine, new THREE.Vector3(-crouch * .12 - prone * .7 - aim * .12 + breath, 0, dead * .18));

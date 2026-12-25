@@ -1,5 +1,5 @@
 import './lobby.css';
-import { requestLandscape, isPortraitPhone, mountGate } from './orientation';
+import { requestLandscape, mountGate } from './orientation';
 
 type GameWindow = Window & {
   startMayuuBattle?: () => void;
@@ -51,12 +51,11 @@ if (!existing) {
         if (training) window.dispatchEvent(new CustomEvent('mayuu-training-requested'));
       }, 550);
     };
-    if (w.startMayuuBattle) enterFullscreen().then(() => { if (!isPortraitPhone()) start(); else toast('Landscape orientation is required.'); });
+    if (w.startMayuuBattle) requestLandscape().finally(start);
     else {
       window.addEventListener('mayuu-start-battle', start, { once: true });
-      enterFullscreen().then(() => {
-        if (isPortraitPhone()) toast('Landscape orientation is required.');
-        else if (w.startMayuuBattle) start();
+      requestLandscape().finally(() => {
+        if (w.startMayuuBattle) start();
         else toast('Game is still loading. Please wait a moment.');
       });
     }

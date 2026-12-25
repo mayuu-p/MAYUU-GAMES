@@ -32,7 +32,9 @@ jobs:
       - name: Install realtime backend dependencies
         run: npm install --prefix backend
       - name: Automated game smoke tests
-        run: npm test\n      - name: Verify landscape and gameplay source guards\n        run: node scripts/verify-landscape.mjs
+        run: npm test
+      - name: Verify landscape and gameplay source guards
+        run: node scripts/verify-landscape.mjs
       - name: Live Neon and WebSocket integration test (non-blocking)
         run: node backend/realtime-smoke.mjs
         continue-on-error: true

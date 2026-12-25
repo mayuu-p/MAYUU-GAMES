@@ -15,7 +15,8 @@ const checks=[
  ['portrait gate is mounted by the orientation module',orientation.includes("gate.id = 'mayuuOrientationGate'")&&lobby.includes('mountGate()')],
  ['landscape lock requested',orientation.includes("orientation.lock('landscape')")],
  ['portrait gameplay blocked',css.includes('rotate(90deg)')&&css.includes('#rotateNotice,#mayuuOrientationGate')],
- ['portrait entry allowed in rotated landscape viewport',!lobby.includes("Rotate your device to landscape to play.")],
+ ['portrait entry allowed in rotated landscape viewport',!lobby.includes('isPortraitPhone')&&!lobby.includes("Rotate your device to landscape to play.")],
+ ['procedural rig offsets are restored before each mixer update',animation.includes('appliedPose.clear()')&&animation.includes('bone.rotation.x -= offset.rotation.x')],
  ['portrait rotate prompt hidden',css.includes('#rotateNotice,#mayuuOrientationGate')],
  ['PWA landscape orientation declared',manifest.orientation==='landscape'],
  ['fullscreen requested before lock',orientation.includes('requestFullscreen')]

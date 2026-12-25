@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { gameSettings, saveGameSettings } from './settings';
 import './dual-mobile';
+import './lobby';
 const root=document.querySelector('#game');
 const bootStatus=document.createElement('div');
 bootStatus.id='graphicsStatus';

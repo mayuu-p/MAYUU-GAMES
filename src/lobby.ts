@@ -87,5 +87,5 @@ if (!existing) {
       else toast(panel + ' customization is planned for a future update.');
     });
   });
-  window.setTimeout(() => root.classList.add('ml-ready'), 1800);
+  window.setTimeout(() => root.classList.add('ml-ready'), 3800);
 }

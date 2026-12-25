@@ -11,6 +11,7 @@ function syncOrientationGate(): void {
 }
 async function requestLandscape(): Promise<boolean> {
   try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.();
     const orientation = screen.orientation as ScreenOrientation & { lock?: (value: string) => Promise<void> };
     if (orientation?.lock) await orientation.lock('landscape');
   } catch { /* Browser may require an installed PWA or user activation. */ }

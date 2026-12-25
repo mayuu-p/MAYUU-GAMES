@@ -24,6 +24,10 @@ type RigBones = {
   rightForeArm?: THREE.Object3D;
   leftThigh?: THREE.Object3D;
   rightThigh?: THREE.Object3D;
+  leftShin?: THREE.Object3D;
+  rightShin?: THREE.Object3D;
+  leftFoot?: THREE.Object3D;
+  rightFoot?: THREE.Object3D;
 };
 
 const findBone = (root: THREE.Object3D, names: string[]) =>
@@ -50,7 +54,11 @@ export function createCharacterAnimator(
     leftForeArm: findBone(humanoid, ['mixamorigLeftForeArm', 'LeftForeArm']),
     rightForeArm: findBone(humanoid, ['mixamorigRightForeArm', 'RightForeArm']),
     leftThigh: findBone(humanoid, ['mixamorigLeftUpLeg', 'LeftUpLeg']),
-    rightThigh: findBone(humanoid, ['mixamorigRightUpLeg', 'RightUpLeg'])
+    rightThigh: findBone(humanoid, ['mixamorigRightUpLeg', 'RightUpLeg']),
+    leftShin: findBone(humanoid, ['mixamorigLeftLeg', 'LeftLeg']),
+    rightShin: findBone(humanoid, ['mixamorigRightLeg', 'RightLeg']),
+    leftFoot: findBone(humanoid, ['mixamorigLeftFoot', 'LeftFoot']),
+    rightFoot: findBone(humanoid, ['mixamorigRightFoot', 'RightFoot'])
   };
 
   const clip = (pattern: RegExp) => clips.find(item => pattern.test(item.name));
@@ -69,6 +77,7 @@ export function createCharacterAnimator(
   let current: THREE.AnimationAction | null = null;
   let currentName = '';
   let poseTime = 0;
+  let gaitPhase = 0;
   let recoil = 0;
   let reloadPulse = 0;
   const weights = { crouch: 0, prone: 0, aim: 0, reload: 0, jump: 0, dead: 0, sprint: 0 };
@@ -130,6 +139,12 @@ export function createCharacterAnimator(
     const crouch = weights.crouch, prone = weights.prone, aim = weights.aim;
     const reload = weights.reload, jump = weights.jump, dead = weights.dead, sprint = weights.sprint;
     const breath = Math.sin(poseTime * 1.7) * .018;
+    const proceduralLocomotion = state.moving && !(state.sprinting && actions.sprint) && !(state.moving && actions.walk && actions.run);
+    const gaitRate = state.sprinting ? 12.5 : 8.2;
+    if (state.moving) gaitPhase += dt * gaitRate;
+    const gait = proceduralLocomotion ? Math.sin(gaitPhase) : 0;
+    const counterGait = proceduralLocomotion ? Math.sin(gaitPhase + Math.PI) : 0;
+    const gaitAmount = proceduralLocomotion ? (state.sprinting ? .92 : .58) : 0;
 
     // Capture the mixer-authored pose each frame before layering procedural offsets.
     // This prevents cumulative bone/hip drift when an action has no animation track.
@@ -148,18 +163,22 @@ export function createCharacterAnimator(
     applyPose(bones.spine, new THREE.Vector3(-crouch * .12 - prone * .7 - aim * .12 - sprint * .13 + breath, 0, dead * .18));
     applyPose(bones.chest, new THREE.Vector3(-aim * .12 - reload * .08 + (state.shooting ? -.12 : 0), 0, 0));
     applyPose(bones.head, new THREE.Vector3(aim * .07 + dead * .22, 0, 0));
-    applyPose(bones.leftThigh, new THREE.Vector3(crouch * -.68 + prone * -1.05 + jump * -.24, 0, 0));
-    applyPose(bones.rightThigh, new THREE.Vector3(crouch * -.68 + prone * -1.05 + jump * -.24, 0, 0));
+    applyPose(bones.leftThigh, new THREE.Vector3(crouch * -.68 + prone * -1.05 + jump * -.24 + gait * gaitAmount, 0, 0));
+    applyPose(bones.rightThigh, new THREE.Vector3(crouch * -.68 + prone * -1.05 + jump * -.24 + counterGait * gaitAmount, 0, 0));
+    applyPose(bones.leftShin, new THREE.Vector3(Math.max(0, -gait) * gaitAmount * 1.05 + crouch * .72 + prone * -.12, 0, 0));
+    applyPose(bones.rightShin, new THREE.Vector3(Math.max(0, -counterGait) * gaitAmount * 1.05 + crouch * .72 + prone * -.12, 0, 0));
+    applyPose(bones.leftFoot, new THREE.Vector3(Math.max(0, gait) * gaitAmount * -.42, 0, 0));
+    applyPose(bones.rightFoot, new THREE.Vector3(Math.max(0, counterGait) * gaitAmount * -.42, 0, 0));
 
     // Rifle-ready pose: bring both arms forward. Reload adds a brief left-hand
     // movement; firing adds a decaying recoil impulse on the upper body.
     recoil = Math.max(0, recoil - dt * 4.8);
     if (state.shooting) recoil = Math.min(1, recoil + .7);
     reloadPulse = state.reloading ? Math.min(1, reloadPulse + dt * 3.2) : Math.max(0, reloadPulse - dt * 4);
-    applyPose(bones.rightUpperArm, new THREE.Vector3(-aim * .48 - reload * .12 - recoil * .16, 0, 0));
-    applyPose(bones.leftUpperArm, new THREE.Vector3(-aim * .62 - reloadPulse * .24, 0, 0));
-    applyPose(bones.rightForeArm, new THREE.Vector3(-aim * .3 - reload * .18, 0, 0));
-    applyPose(bones.leftForeArm, new THREE.Vector3(-aim * .38 + reloadPulse * .32, 0, 0));
+    applyPose(bones.rightUpperArm, new THREE.Vector3(-aim * .48 - reload * .12 - recoil * .16 - gait * gaitAmount * .34, 0, 0));
+    applyPose(bones.leftUpperArm, new THREE.Vector3(-aim * .62 - reloadPulse * .24 - counterGait * gaitAmount * .34, 0, 0));
+    applyPose(bones.rightForeArm, new THREE.Vector3(-aim * .3 - reload * .18 + gait * gaitAmount * .12, 0, 0));
+    applyPose(bones.leftForeArm, new THREE.Vector3(-aim * .38 + reloadPulse * .32 + counterGait * gaitAmount * .12, 0, 0));
     actor.userData.animationState = state.dead ? 'DEATH' : state.reloading ? 'RELOAD' : state.shooting ? 'SHOOT' :
       state.prone ? 'PRONE' : state.crouching ? 'CROUCH' : state.jumping ? 'JUMP' :
       aim ? 'AIM' : locomotion.toUpperCase();

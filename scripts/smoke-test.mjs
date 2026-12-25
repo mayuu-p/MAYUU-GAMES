@@ -68,6 +68,8 @@ assert.ok(game.includes('vehicleState.health') && game.includes('VEHICLE CONDITI
 assert.ok(game.includes('function computeBotPath') && game.includes('botPathCache'), 'Obstacle-aware enemy pathfinding is missing');
 assert.ok(game.includes('weaponAttachments') && game.includes("'MAGAZINE'"), 'Weapon attachment pickups are missing');
 assert.ok(game.includes('function playGameSound') && game.includes('startAmbientAudio'), 'Procedural gameplay audio is missing');
+assert.ok(game.includes('createPanner()') && game.includes("panningModel='HRTF'") && game.includes('createBufferSource()'), 'Spatialized layered sound effects are missing');
+assert.ok(game.includes("playGameSound('shot',end)") && game.includes("playGameSound(inWater?'water':'footstep',player.position)"), 'Gunshots and footsteps must pass world positions to spatial audio');
 assert.ok(settings.includes('data-page="audio"') && settings.includes('sfxVolume'), 'Audio settings controls are missing');
 
 

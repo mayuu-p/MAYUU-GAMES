@@ -8,7 +8,7 @@ const animation=fs.readFileSync('src/character-animation.ts','utf8');
 const game=fs.readFileSync('src/main.ts','utf8');
 const checks=[
  ['rig animation state machine exists',animation.includes('createCharacterAnimator')],
- ['idle walk run states are wired',animation.includes('actions.walk')&&animation.includes('actions.run')&&animation.includes('actions.idle')],
+ ['idle walk run states are wired',/walk: clip/.test(animation)&&/run: clip/.test(animation)&&/idle: clip/.test(animation)],
  ['stance and weapon poses are wired',animation.includes('state.prone')&&animation.includes('state.crouching')&&animation.includes('state.aiming')&&animation.includes('state.reloading')],
  ['gameplay drives rig animation',game.includes('item.animator.update(')],
  ['orientation module loaded',fs.readFileSync('src/main.ts','utf8').includes("import './orientation.css'")],

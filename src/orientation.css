@@ -1,0 +1,9 @@
+#mayuuOrientationGate{display:none;position:absolute;inset:0;z-index:30;place-items:center;padding:22px;background:rgba(3,9,14,.97);backdrop-filter:blur(18px);text-align:center}
+#mayuuOrientationGate .mo-card{max-width:390px}
+#mayuuOrientationGate .mo-icon{font-size:58px;color:#70caff;line-height:1.2;animation:mo-turn 2s ease-in-out infinite}
+#mayuuOrientationGate .mo-kicker{font-size:9px;letter-spacing:.22em;color:#70caff;font-weight:900}
+#mayuuOrientationGate h2{font-size:clamp(24px,7vw,38px);letter-spacing:-.04em;margin:12px 0}
+#mayuuOrientationGate p:not(.mo-kicker){font-size:13px;line-height:1.6;color:#aabdc7}
+#mayuuOrientationGate button{margin-top:16px;padding:13px 18px;border:0;background:#70caff;color:#06121b;font-weight:900;letter-spacing:.1em}
+@keyframes mo-turn{50%{transform:rotate(-90deg)}}
+@media(orientation:portrait) and (pointer:coarse) and (max-width:900px){#mayuuOrientationGate{display:grid}#mayuuLobby .ml-top,#mayuuLobby .ml-main,#mayuuLobby .ml-nav,#mayuuLobby .ml-footer{visibility:hidden}#mayuuLobby .ml-intro{display:none}}

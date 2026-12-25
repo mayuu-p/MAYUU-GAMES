@@ -5,6 +5,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { gameSettings, saveGameSettings } from './settings';
 import './dual-mobile';
 import './lobby';
+import './orientation.css';
 const root=document.querySelector('#game');
 const bootStatus=document.createElement('div');
 bootStatus.id='graphicsStatus';

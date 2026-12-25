@@ -1,0 +1,14 @@
+import fs from 'node:fs';
+const html=fs.readFileSync('index.html','utf8');
+const lobby=fs.readFileSync('src/lobby.ts','utf8');
+const orientation=fs.readFileSync('src/orientation.ts','utf8');
+const css=fs.readFileSync('src/orientation.css','utf8');
+const checks=[
+ ['orientation module loaded',fs.readFileSync('src/main.ts','utf8').includes("import './orientation.css'")],
+ ['portrait gate exists',lobby.includes('mayuuOrientationGate')],
+ ['landscape lock requested',orientation.includes("orientation.lock('landscape')")],
+ ['portrait gameplay blocked',css.includes('orientation:portrait')&&css.includes('#mayuuOrientationGate')],
+ ['game entry blocked in portrait',lobby.includes('if (isPortraitPhone())')],
+ ['rotate guidance available',html.includes('ROTATE YOUR DEVICE TO LANDSCAPE')]
+];
+for(const [name,ok] of checks){console.log((ok?'PASS ':'FAIL ')+name);if(!ok)process.exitCode=1;}

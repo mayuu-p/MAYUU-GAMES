@@ -43,7 +43,6 @@ if (!existing) {
     window.setTimeout(() => el.classList.remove('show'), 2600);
   };
   const enter = (training = false) => {
-    if (isPortraitPhone()) { toast('Rotate your device to landscape to play.'); void requestLandscape(); return; }
     const start = () => {
       root.classList.add('ml-leaving');
       window.setTimeout(() => {

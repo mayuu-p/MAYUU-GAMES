@@ -46,18 +46,33 @@ function startAmbientAudio(){
  ambienceSource=source;ambienceGain=gain;
 }
 window.addEventListener('mayuu-settings-change',()=>{if(ambienceGain)ambienceGain.gain.setTargetAtTime((Number((gameSettings as any).ambienceVolume??24)/100)*.045,gameAudio!.currentTime,.12)});
-function playGameSound(kind:string){
+function playGameSound(kind:string,position?:THREE.Vector3){
  if(!gameAudio||gameAudio.state!=='running')return;
- const now=gameAudio.currentTime,osc=gameAudio.createOscillator(),gain=gameAudio.createGain();
- const settingsGain=Number((gameSettings as any).sfxVolume??70)/100;
+ const now=gameAudio.currentTime,settingsGain=Number((gameSettings as any).sfxVolume??70)/100;
  const volume=Math.max(0,Math.min(1,settingsGain));
- const presets:any={shot:[kind==='shot'?115:kind==='footstep'?68:kind==='engine'?52:180,kind==='shot'?.055:kind==='footstep'?.035:.09],reload:[420,.12],hit:[720,.07],footstep:[72,.04],engine:[48,.08],water:[240,.06]};
- const [frequency,duration]=presets[kind]||[180,.06];
+ const presets:any={shot:[kind==='shot'?115:180,.16],reload:[420,.12],hit:[720,.09],footstep:[72,.11],engine:[48,.22],water:[240,.16]};
+ const [frequency,duration]=presets[kind]||[180,.09];
+ const spatial=gameAudio.createPanner();
+ spatial.panningModel='HRTF';spatial.distanceModel='inverse';spatial.refDistance=2;spatial.maxDistance=95;spatial.rolloffFactor=1.25;
+ const listener=gameAudio.listener;
+ const cameraPos=camera.position;
+ const sourcePos=position||player.position;
+ spatial.positionX.setValueAtTime(sourcePos.x,now);spatial.positionY.setValueAtTime(sourcePos.y,now);spatial.positionZ.setValueAtTime(sourcePos.z,now);
+ if(listener.positionX){listener.positionX.setValueAtTime(cameraPos.x,now);listener.positionY.setValueAtTime(cameraPos.y,now);listener.positionZ.setValueAtTime(cameraPos.z,now)}
+ const osc=gameAudio.createOscillator(),toneGain=gameAudio.createGain();
  osc.type=kind==='shot'?'sawtooth':kind==='footstep'?'triangle':'sine';
- osc.frequency.setValueAtTime(frequency,now);
- osc.frequency.exponentialRampToValueAtTime(Math.max(30,frequency*.42),now+duration);
- gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(Math.max(.0002,volume*(kind==='shot'?.18:.075)),now+.006);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
- osc.connect(gain);gain.connect(gameAudio.destination);osc.start(now);osc.stop(now+duration+.015);
+ osc.frequency.setValueAtTime(frequency,now);osc.frequency.exponentialRampToValueAtTime(Math.max(30,frequency*.38),now+duration);
+ const peak=volume*(kind==='shot'?.22:kind==='engine'?.12:.09);
+ toneGain.gain.setValueAtTime(.0001,now);toneGain.gain.exponentialRampToValueAtTime(Math.max(.0002,peak),now+.008);toneGain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+ osc.connect(toneGain);toneGain.connect(spatial);spatial.connect(gameAudio.destination);osc.start(now);osc.stop(now+duration+.02);
+ if(kind==='shot'||kind==='footstep'||kind==='engine'||kind==='water'){
+  const length=Math.max(1,Math.floor(gameAudio.sampleRate*duration)),buffer=gameAudio.createBuffer(1,length,gameAudio.sampleRate),samples=buffer.getChannelData(0);
+  for(let i=0;i<length;i++)samples[i]=(Math.random()*2-1)*(1-i/length);
+  const noise=gameAudio.createBufferSource(),filter=gameAudio.createBiquadFilter(),noiseGain=gameAudio.createGain();
+  noise.buffer=buffer;filter.type=kind==='shot'?'bandpass':'lowpass';filter.frequency.value=kind==='shot'?1250:kind==='footstep'?180:kind==='engine'?115:520;
+  noiseGain.gain.setValueAtTime(peak*(kind==='shot'?.9:.28),now);noiseGain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  noise.connect(filter);filter.connect(noiseGain);noiseGain.connect(spatial);noise.start(now);noise.stop(now+duration);
+ }
 }
 document.addEventListener('pointerdown',()=>{initGameAudio();gameAudio?.resume().catch(()=>{})},{once:true,capture:true});
 document.addEventListener('keydown',()=>{initGameAudio();gameAudio?.resume().catch(()=>{})},{once:true,capture:true});
@@ -549,7 +564,7 @@ function movePlayer(dt){
  player.userData.moving=moving&&moveVelocity.lengthSq()>.002;
  player.userData.moveSpeed=moveVelocity.length();
  if(player.userData.onGround&&!player.userData.swimming)player.position.y=terrainHeightAt(player.position.x,player.position.z);
- if(player.userData.moving&&player.userData.onGround&&performance.now()-lastFootstepAt>(inWater?620:sprinting?300:430)){playGameSound(inWater?'water':'footstep');lastFootstepAt=performance.now()}
+ if(player.userData.moving&&player.userData.onGround&&performance.now()-lastFootstepAt>(inWater?620:sprinting?300:430)){playGameSound(inWater?'water':'footstep',player.position);lastFootstepAt=performance.now()}
 }
 function shoot(){
  if(!started||hp<=0||reloading)return;
@@ -847,7 +862,7 @@ function enhancedShoot(){
   const bot=living.find(b=>{let p=node;while(p){if(p===b.g)return true;p=p.parent}return false});
   if(bot){showHitmarker();bot.hp-=selectedWeapon==='PISTOL'?34:45;if(bot.hp<=0){bot.alive=false;const p=bot.g.position.clone();scene.remove(bot.g);createWreck(p.x,p.z);createLoot(p.x+1,p.z,'AMMO');kills++;setText('kills',String(kills));setText('alive',String(bots.filter(b=>b.alive).length+1));say('ELIMINATION · SUPPLY DROPPED')}else say('HIT CONFIRMED')}
  }
- makeTracer(origin.clone().add(dir.clone().multiplyScalar(1.2)),end);playGameSound('shot');
+ makeTracer(origin.clone().add(dir.clone().multiplyScalar(1.2)),end);playGameSound('shot',end);
 }
 const fireButtons=[document.getElementById('fire'),document.getElementById('mobileFire')].filter(Boolean) as HTMLElement[];
 const leftFireButton=document.createElement('button');leftFireButton.id='leftFireBtn';leftFireButton.className='fire leftFireButton';leftFireButton.textContent='FIRE';leftFireButton.setAttribute('aria-label','Left fire');

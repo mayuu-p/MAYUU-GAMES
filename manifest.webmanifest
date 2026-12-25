@@ -1,0 +1,14 @@
+{
+  "name": "MAYUU GAMES — Last Stand",
+  "short_name": "MAYUU GAMES",
+  "description": "Landscape-only third-person battle royale game.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#07131d",
+  "theme_color": "#07131d",
+  "icons": [
+    { "src": "./icons/game-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

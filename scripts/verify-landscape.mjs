@@ -10,6 +10,8 @@ const checks=[
  ['rig animation state machine exists',animation.includes('createCharacterAnimator')],
  ['idle walk run states are wired',/walk: clip/.test(animation)&&/run: clip/.test(animation)&&/idle: clip/.test(animation)],
  ['stance and weapon poses are wired',animation.includes('state.prone')&&animation.includes('state.crouching')&&animation.includes('state.aiming')&&animation.includes('state.reloading')],
+ ['optional authored action clips are detected',animation.includes('clip(/sprint/i)')&&animation.includes('clip(/jump/i)')&&animation.includes('clip(/reload/i)')&&animation.includes('clip(/death|die|dying/i)')],
+ ['procedural stance weights are smoothed',animation.includes('THREE.MathUtils.damp(weights[key]')],
  ['gameplay drives rig animation',game.includes('item.animator.update(')],
  ['orientation module loaded',fs.readFileSync('src/main.ts','utf8').includes("import './orientation.css'")],
  ['portrait gate is mounted by the orientation module',orientation.includes("gate.id = 'mayuuOrientationGate'")&&lobby.includes('mountGate()')],

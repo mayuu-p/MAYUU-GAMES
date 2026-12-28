@@ -1,0 +1,18 @@
+(function(){
+'use strict';
+const AudioKit={ctx:null,master:null,engine:null,engineGain:null,unlocked:false,
+init(){if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return true}const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;this.ctx=new AC();this.master=this.ctx.createGain();this.master.gain.value=.42;this.master.connect(this.ctx.destination);this.unlocked=true;return true},
+tone(f=440,d=.1,type='sine',vol=.08,slide=.6){if(!this.ctx)this.init();if(!this.ctx)return;const c=this.ctx,o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type;o.frequency.setValueAtTime(Math.max(25,f),t);o.frequency.exponentialRampToValueAtTime(Math.max(25,f*slide),t+d);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(this.master);o.start(t);o.stop(t+d+.01)},
+noise(d=.12,vol=.08,filter=1200){if(!this.ctx)this.init();if(!this.ctx)return;const n=Math.max(1,Math.floor(this.ctx.sampleRate*d)),b=this.ctx.createBuffer(1,n,this.ctx.sampleRate),a=b.getChannelData(0);for(let i=0;i<n;i++)a[i]=(Math.random()*2-1)*(1-i/n);const s=this.ctx.createBufferSource(),f=this.ctx.createBiquadFilter(),g=this.ctx.createGain();f.type='lowpass';f.frequency.value=filter;g.gain.value=vol;s.buffer=b;s.connect(f);f.connect(g);g.connect(this.master);s.start()},
+playGunshot(w){if(w==='sniper'||w==='AWM'){this.noise(.34,.3,520);this.tone(74,.42,'sawtooth',.22,.32)}else if(w==='smg'||w==='MP40'){this.noise(.07,.18,2400);this.tone(180,.07,'square',.1,.45)}else if(w==='pan'){this.tone(820,.2,'metallic',.18,1.5);this.tone(1250,.18,'sine',.12,1.2)}else{this.noise(.11,.22,1800);this.tone(135,.12,'sawtooth',.12,.4)}},
+playHeadshot(){this.tone(1550,.12,'sine',.16,1.5);setTimeout(()=>this.tone(2050,.18,'sine',.1,.8),55)},
+playHitMarker(){this.tone(900,.055,'square',.09,1.1)},playReload(){this.tone(420,.045,'square',.06,.8);setTimeout(()=>this.tone(680,.07,'square',.06,.7),210);setTimeout(()=>this.tone(320,.09,'triangle',.07,.7),520)},
+playGlooWall(){this.noise(.4,.13,1800);this.tone(620,.45,'sine',.12,.22);this.tone(940,.3,'triangle',.08,.55)},
+playJump(){this.tone(160,.14,'triangle',.09,2)},playFootstep(){this.noise(.045,.035,260)},
+playPlaneEngine(active){if(active){if(!this.ctx)this.init();if(!this.ctx||this.engine)return;this.engine=this.ctx.createOscillator();this.engine.type='sawtooth';this.engine.frequency.value=62;this.engineGain=this.ctx.createGain();this.engineGain.gain.value=.025;this.engine.connect(this.engineGain);this.engineGain.connect(this.master);this.engine.start()}else if(this.engine){this.engine.stop();this.engine.disconnect();this.engine=null;this.engineGain=null}},
+playParachute(){this.noise(.35,.12,700);this.tone(260,.4,'sine',.08,.7)},playZoneWarning(){this.tone(520,.2,'sine',.1,.65);setTimeout(()=>this.tone(420,.2,'sine',.08,.7),220)},
+playVehicleEngine(speed){if(!this.ctx)this.init();if(!this.ctx)return;if(!this.vehicleOsc){this.vehicleOsc=this.ctx.createOscillator();this.vehicleGain=this.ctx.createGain();this.vehicleOsc.type='sawtooth';this.vehicleOsc.frequency.value=65;this.vehicleGain.gain.value=0;this.vehicleOsc.connect(this.vehicleGain);this.vehicleGain.connect(this.master);this.vehicleOsc.start()}this.vehicleOsc.frequency.setTargetAtTime(55+Math.min(160,Math.abs(speed)*8),this.ctx.currentTime,.08);this.vehicleGain.gain.setTargetAtTime(Math.min(.08,Math.abs(speed)*.0018),this.ctx.currentTime,.1)},
+playBooyah(){[523,659,784,1046].forEach((f,i)=>setTimeout(()=>this.tone(f,.55,'triangle',.13,.8),i*170))}
+};
+window.MayuuAudio=AudioKit;
+})();

@@ -1,0 +1,10 @@
+(function(w){
+'use strict';
+const M={scene:null,player:null,footTimer:0,tracks:[],scarf:null,bubbles:[],init(scene){this.scene=scene;return this;},
+attachScarf(actor){if(!actor||!actor.group||!w.THREE)return null;const g=new THREE.Group();g.position.set(0,2.05,.12);actor.group.add(g);const mat=new THREE.MeshStandardMaterial({color:0x9d3b32,roughness:.8,side:THREE.DoubleSide});for(let i=0;i<3;i++){const mesh=new THREE.Mesh(new THREE.BoxGeometry(.16,.07,.72),mat);mesh.position.set((i-1)*.12,-i*.035,.38+i*.08);mesh.rotation.x=-.15;g.add(mesh)}actor.scarf=g;return g;},
+footprint(position,rotation=0){if(!this.scene)return;const mesh=new THREE.Mesh(new THREE.CircleGeometry(.13,10),new THREE.MeshBasicMaterial({color:0x554331,transparent:true,opacity:.55,depthWrite:false}));mesh.rotation.x=-Math.PI/2;mesh.rotation.z=rotation;mesh.position.copy(position);mesh.position.y+=.025;this.scene.add(mesh);this.tracks.push({mesh,life:18});},
+waterRipple(position){if(!this.scene)return;const mesh=new THREE.Mesh(new THREE.RingGeometry(.12,.2,24),new THREE.MeshBasicMaterial({color:0xdffaff,transparent:true,opacity:.65,side:THREE.DoubleSide}));mesh.rotation.x=-Math.PI/2;mesh.position.copy(position);mesh.position.y=-.32;this.scene.add(mesh);this.tracks.push({mesh,life:1.2,ripple:true});},
+update(dt,actor,speed,time){if(actor&&actor.group){this.footTimer-=dt;if(speed>.7&&this.footTimer<=0){this.footTimer=.34;const p=actor.group.position.clone();p.x+=(Math.random()-.5)*.25;p.z+=(Math.random()-.5)*.25;this.footprint(p,actor.group.rotation.y)}if(actor.scarf)actor.scarf.rotation.x=Math.sin(time*7)*Math.min(.35,speed*.025)}for(let i=this.tracks.length-1;i>=0;i--){const t=this.tracks[i];t.life-=dt;if(t.ripple){t.mesh.scale.multiplyScalar(1+dt*1.8);t.mesh.material.opacity=Math.max(0,t.life/1.2)}else t.mesh.material.opacity=Math.max(0,t.life/18)*.55;if(t.life<=0){this.scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose();this.tracks.splice(i,1)}}},
+clear(){this.tracks.forEach(t=>{this.scene?.remove(t.mesh);t.mesh.geometry.dispose();t.mesh.material.dispose()});this.tracks.length=0;}
+};w.MayuuMicroWorld=M;
+})(window);

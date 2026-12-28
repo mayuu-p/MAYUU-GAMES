@@ -42,5 +42,15 @@ createSmokePuff(){const g=new THREE.Group();for(let i=0;i<6;i++){const m=new THR
 createShellCasing(){const m=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.13,8),new THREE.MeshStandardMaterial({color:0xc99a43,metalness:.85,roughness:.22}));return m;},
 createExplosionRing(){const m=new THREE.Mesh(new THREE.RingGeometry(.5,1,32),new THREE.MeshBasicMaterial({color:0xffa34b,transparent:true,opacity:.9,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;return m;}
 };
+const A=w.MayuuAudio||{};
+A.playGun=A.playGun||function(slot){if(A.playGunshot)A.playGunshot(slot===1?'sniper':slot===2?'smg':slot===3?'pan':'rifle')};
+A.playHit=A.playHit||function(){A.playHitMarker&&A.playHitMarker()};
+A.playExplosion=A.playExplosion||function(){if(A.tone){A.tone(58,.55,'sawtooth',.24,.22);A.noise&&A.noise(.4,.2,500)}};
+A.playPinPull=A.playPinPull||function(){A.tone&&A.tone(900,.07,'square',.05,.5)};
+A.playSmokeHiss=A.playSmokeHiss||function(){A.noise&&A.noise(1,.09,900)};
+A.playCarHorn=A.playCarHorn||function(){A.tone&&A.tone(220,.35,'sawtooth',.12,1.05)};
+A.playFootstep=A.playFootstep||function(){};
+A.playGunshot=A.playGunshot||function(){};
+w.MayuuAudio=A;
 w.MayuuWorld=W;
 })(window);

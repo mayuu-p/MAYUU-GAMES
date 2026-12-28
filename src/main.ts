@@ -21,7 +21,7 @@ window.addEventListener('unhandledrejection',event=>graphicsStatus('GAME LOAD ER
 if(!root)throw new Error('Game canvas root #game was not found');
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x8bb6c5);scene.fog=new THREE.Fog(0x8bb6c5,110,320);
 const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
-const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default',stencil:false,depth:true,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio*(gameSettings.renderScale/100),1));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x8bb6c5,1);renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;touch-action:none;background:transparent;pointer-events:auto;';renderer.shadowMap.enabled=false;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);root.style.background='transparent';root.style.pointerEvents='none';(window as any).__mayuuGameBooted=true;graphicsStatus('3D ENGINE ONLINE');renderer.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();say('GRAPHICS PAUSED — RELOADING SCENE');});renderer.domElement.addEventListener('webglcontextrestored',()=>{say('GRAPHICS RESTORED');renderer.setSize(innerWidth,innerHeight);});
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:false,powerPreference:'default',stencil:false,depth:true,preserveDrawingBuffer:false});renderer.setPixelRatio(Math.min(devicePixelRatio*(gameSettings.renderScale/100),1));renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.setClearColor(0x8bb6c5,1);renderer.setSize(innerWidth,innerHeight);renderer.domElement.style.cssText='position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;touch-action:none;background:transparent;pointer-events:auto;';renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;root.appendChild(renderer.domElement);root.style.background='transparent';root.style.pointerEvents='none';(window as any).__mayuuGameBooted=true;graphicsStatus('3D ENGINE ONLINE');renderer.domElement.addEventListener('webglcontextlost',(event)=>{event.preventDefault();say('GRAPHICS PAUSED — RELOADING SCENE');});renderer.domElement.addEventListener('webglcontextrestored',()=>{say('GRAPHICS RESTORED');renderer.setSize(innerWidth,innerHeight);});
 scene.add(new THREE.HemisphereLight(0xd9f4ff,0x34452e,2));
 // Procedural positional-free audio: initialized only after a real user gesture for browser autoplay compliance.
 let gameAudio:AudioContext|null=null,lastFootstepAt=0,lastEngineAt=0;
@@ -58,7 +58,7 @@ function playGameSound(kind:string){
 }
 document.addEventListener('pointerdown',()=>{initGameAudio();gameAudio?.resume().catch(()=>{})},{once:true,capture:true});
 document.addEventListener('keydown',()=>{initGameAudio();gameAudio?.resume().catch(()=>{})},{once:true,capture:true});
-const sun=new THREE.DirectionalLight(0xffe3ba,2.2);sun.position.set(-35,60,25);scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffd9ad,2.35);sun.position.set(-35,70,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;sun.shadow.camera.near=1;sun.shadow.camera.far=190;sun.shadow.bias=-.00025;sun.shadow.normalBias=.035;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
 function terrainHeightAt(x:number,z:number){
  const settlement=Math.hypot(x,z);
@@ -95,7 +95,7 @@ for(let i=0;i<16;i++){const m=new THREE.Mesh(new THREE.ConeGeometry(12+Math.rand
 
 // Original battle-royale island: roads, compound buildings, fences, loot and a visible safe-zone boundary.
 const mapGroup=new THREE.Group();scene.add(mapGroup);
-const roadMat=mat(0x343b3d), concrete=mat(0xaaa99a), roofMat=mat(0x6d5143), trimMat=mat(0x3d484b), glassMat=new THREE.MeshStandardMaterial({color:0x6d9aa5,roughness:.25,metalness:.25});
+const roadMat=new THREE.MeshPhysicalMaterial({color:0x252c30,roughness:.24,metalness:.18,clearcoat:.8,clearcoatRoughness:.16});const concrete=mat(0xaaa99a), roofMat=mat(0x6d5143), trimMat=mat(0x3d484b), glassMat=new THREE.MeshPhysicalMaterial({color:0x6d9aa5,roughness:.12,metalness:.28,transparent:true,opacity:.78,clearcoat:1});
 function road(x,z,w,d){const r=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),roadMat);r.position.set(x,-.07,z);mapGroup.add(r);const dashMat=mat(0xd7cda5);for(let t=-d/2+3;t<d/2-1;t+=7){const dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.045,2.8),dashMat);dash.position.set(x,.0,z+t);mapGroup.add(dash)}}
 road(0,0,8,190);road(-43,-18,6,90);road(43,22,6,90);
 function house(x,z,w=12,d=10,h=5){
@@ -182,8 +182,8 @@ for(let i=0;i<95;i++){
  const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(.35+Math.random()*1.1,0),i%3?rockMat:rockDark);
  rock.position.set(x,.15+Math.random()*.25,z);rock.scale.y=.45+Math.random()*.55;rock.rotation.set(Math.random(),Math.random()*6.28,Math.random());detailGroup.add(rock);
 }
-const pond=new THREE.Mesh(new THREE.CircleGeometry(10,48),new THREE.MeshStandardMaterial({color:0x397f91,roughness:.25,metalness:.12,transparent:true,opacity:.88}));
-pond.rotation.x=-Math.PI/2;pond.position.set(69,-.055,-65);detailGroup.add(pond);
+const pondMaterial=new THREE.MeshPhysicalMaterial({color:0x397f91,roughness:.12,metalness:.28,transparent:true,opacity:.9,clearcoat:1,clearcoatRoughness:.08});const pond=new THREE.Mesh(new THREE.CircleGeometry(10,48),pondMaterial);
+pond.rotation.x=-Math.PI/2;pond.position.set(69,-.055,-65);pond.receiveShadow=true;detailGroup.add(pond);
 const shore=new THREE.Mesh(new THREE.RingGeometry(10,11.5,48),mat(0x8a866c));shore.rotation.x=-Math.PI/2;shore.position.set(69,-.045,-65);detailGroup.add(shore);
 
 // Partition static compound scenery into spatial cells. Cells are culled as a unit
@@ -284,9 +284,9 @@ const player=createSoldier(0x3b5667,true);player.position.set(0,0,0);player.user
 let vehicleState:any={driving:false,speed:0,yaw:0,suspension:0,steer:0,health:100,lastImpactAt:0};
 const vehicleControls:any={up:false,down:false,left:false,right:false};
 const jeep=new THREE.Group();jeep.position.set(0,0,27);jeep.visible=true;scene.add(jeep);
-const jeepBody=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,3.35),mat(0x485a45));jeepBody.position.y=.78;jeep.add(jeepBody);
-const jeepCabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.9,1.62),new THREE.MeshStandardMaterial({color:0x6d8790,roughness:.3,metalness:.15,transparent:true,opacity:.72}));jeepCabin.position.set(0,1.48,-.12);jeep.add(jeepCabin);
-const jeepNose=new THREE.Mesh(new THREE.BoxGeometry(1.92,.28,.62),mat(0x303a34));jeepNose.position.set(0,.95,-1.72);jeep.add(jeepNose);
+const jeepBody=new THREE.Mesh(new THREE.BoxGeometry(2.05,.62,3.35),new THREE.MeshPhysicalMaterial({color:0x344c3c,roughness:.23,metalness:.72,clearcoat:1,clearcoatRoughness:.12}));jeepBody.position.y=.78;jeepBody.castShadow=true;jeepBody.receiveShadow=true;jeep.add(jeepBody);
+const jeepCabin=new THREE.Mesh(new THREE.BoxGeometry(1.72,.9,1.62),new THREE.MeshPhysicalMaterial({color:0x6d8790,roughness:.08,metalness:.2,transparent:true,opacity:.48,transmission:.25,clearcoat:1}));jeepCabin.position.set(0,1.48,-.12);jeep.add(jeepCabin);
+const jeepNose=new THREE.Mesh(new THREE.BoxGeometry(1.92,.28,.62),new THREE.MeshPhysicalMaterial({color:0x222a27,roughness:.2,metalness:.78,clearcoat:.85}));jeepNose.position.set(0,.95,-1.72);jeepNose.castShadow=true;jeep.add(jeepNose);
 const jeepWheels:THREE.Mesh[]=[];
 const wheelSpring:any[]=[];
 for(const x of [-1.03,1.03])for(const z of [-1.05,1.05]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.43,.43,.22,14),mat(0x15191b));w.rotation.z=Math.PI/2;w.position.set(x,.48,z);jeep.add(w);jeepWheels.push(w);wheelSpring.push({x,z,compression:.48,velocity:0,ground:0})}
@@ -474,8 +474,8 @@ function movePlayer(dt){
   const distance=vehicleState.speed*dt,steps=Math.max(1,Math.ceil(Math.abs(distance)/.12));
   let collided=false;
   for(let step=0;step<steps;step++){
-   const nx=THREE.MathUtils.clamp(jeep.position.x+heading.x*distance/steps,-98,98);
-   const nz=THREE.MathUtils.clamp(jeep.position.z+heading.z*distance/steps,-98,98);
+   const nx=jeep.position.x+heading.x*distance/steps;
+   const nz=jeep.position.z+heading.z*distance/steps;
    if(vehicleBlockedAt(nx,nz)){collided=true;break}
    jeep.position.set(nx,jeep.position.y,nz);
   }
@@ -535,8 +535,8 @@ function movePlayer(dt){
   const sx=dx/steps,sz=dz/steps;
   // Resolve the dominant axis first, then slide along the free axis. This prevents
   // diagonal movement from pinning the capsule against building corners.
-  const tryX=()=>{const nextX=THREE.MathUtils.clamp(player.position.x+sx,-99.5,99.5);if(!playerBlockedAt(nextX,player.position.z)){player.position.x=nextX;return true}collidedX=true;return false};
-  const tryZ=()=>{const nextZ=THREE.MathUtils.clamp(player.position.z+sz,-99.5,99.5);if(!playerBlockedAt(player.position.x,nextZ)){player.position.z=nextZ;return true}collidedZ=true;return false};
+  const tryX=()=>{const nextX=player.position.x+sx;if(!playerBlockedAt(nextX,player.position.z)){player.position.x=nextX;return true}collidedX=true;return false};
+  const tryZ=()=>{const nextZ=player.position.z+sz;if(!playerBlockedAt(player.position.x,nextZ)){player.position.z=nextZ;return true}collidedZ=true;return false};
   if(Math.abs(sx)>=Math.abs(sz)){tryX();tryZ()}else{tryZ();tryX()}
  }
  // Do not keep pushing into a solid wall, but preserve tangential motion for sliding.

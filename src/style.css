@@ -679,3 +679,8 @@ body.vehicle-driving #overlay .inventory{opacity:.45;pointer-events:none}
 @media(prefers-reduced-motion:reduce){
  #mobile .moveAction,#mobile .fire,.actions .btn,.vehicleButton{transition:none!important}
 }
+
+/* Three-mode lobby links */
+.mode-picker{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:16px 0 8px;pointer-events:auto}
+.mode-picker a{display:inline-flex;align-items:center;justify-content:center;min-height:42px;padding:10px 13px;border:1px solid #8de3ff66;border-radius:10px;background:#102b3bdc;color:#eafaff;text-decoration:none;font-size:10px;font-weight:900;letter-spacing:.07em}
+.mode-picker a:active{background:#0e7896}

@@ -2,60 +2,29 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>MAYUU GAMES — Battle Royale</title>
-<meta name="description" content="MAYUU GAMES — original browser-based 3D battle royale prototype.">
-<meta name="theme-color" content="#07131d">
-<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<meta http-equiv="Pragma" content="no-cache">
-<meta http-equiv="Expires" content="0">
-<link rel="stylesheet" href="./src/style.css?v=20261228-module-bundle-v2">
-
-
+<meta name="theme-color" content="#07131b"><title>MAYUU GAMES: LAST STAND</title>
+<meta name="description" content="MAYUU GAMES: LAST STAND — 3D browser Battle Royale.">
+<link rel="stylesheet" href="./style.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
+<script src="./world_audio.js" defer></script>
+<script src="./game_engine.js" defer></script>
 </head>
 <body>
 <div id="game"></div>
-<div id="overlay">
- <div class="top"><div class="brand"><div class="minimap"><canvas id="minimapCanvas" width="180" height="180"></canvas></div>MAYUU GAMES<small>THREE WORLDS · ONE GAME</small></div><div class="compass" id="compass">N · 000°</div><div class="stats"><div class="panel stat">ALIVE<b id="alive">7</b></div><div class="panel stat">KILLS<b id="kills">0</b></div><div class="panel stat">TIME<b id="time">00:00</b></div></div></div>
- <div id="message">DROP IN. SURVIVE.</div><div class="crosshair">＋</div>
- <div class="inventory panel"><b>LOADOUT</b><div class="slots"><button class="slot active" id="slotRifle">▰<small>RIFLE</small></button><button class="slot" id="slotPistol">◩<small>PISTOL</small></button><button class="slot" id="slotMelee">⚔<small>MELEE</small></button><button class="slot" id="slotMed">✚<small>MED</small></button></div><div class="ammoLine">30 / 90 · QUICK RELOAD</div></div><div class="zoneNotice" id="zoneNotice">SAFE ZONE · STABLE</div><div class="bottom"><div class="panel health">VITALS · <b id="hp">100</b><div class="bar"><i id="healthbar"></i></div><div style="margin-top:7px">AMMO · <b id="ammo">30 / 90</b></div></div><div class="actions"><button class="btn" id="reload">RELOAD</button><button class="btn" id="fire">FIRE</button></div></div>
+<div id="loading-screen" class="screen"><div class="loader-card"><div class="eyebrow">MAYUU GAMES / COMBAT SYSTEMS</div><h1>LAST <em>STAND</em></h1><p id="loading-label">INITIALIZING BATTLEFIELD</p><div class="progress"><i id="loading-progress"></i></div><small>THREE-DIMENSIONAL BATTLE ROYALE</small></div></div>
+<div id="lobby-screen" class="screen hidden"><div class="lobby-card"><div class="eyebrow">MAYUU GAMES PRESENTS</div><h1>LAST <em>STAND</em></h1><p class="subtitle">DROP IN. LOOT UP. BE THE LAST ONE STANDING.</p><div class="lobby-preview"><div class="preview-ring"></div><div class="preview-soldier">⬟</div><div class="preview-label">OPERATOR / 01</div></div><div class="settings-grid"><div><label>GAME MODE</label><div class="segmented" id="mode-picker"><button class="selected" data-mode="solo">SOLO</button><button data-mode="duo">DUO</button><button data-mode="squad">SQUAD</button></div></div><div><label>OUTFIT COLOR</label><input id="outfit-color" type="color" value="#547b59"></div><div><label>GRAPHICS QUALITY</label><div class="segmented" id="quality-picker"><button data-quality="low">LOW</button><button class="selected" data-quality="high">HIGH</button></div></div></div><button id="start-match" class="primary">START MATCH <span>→</span></button><p class="controls-hint">WASD MOVE · SHIFT SPRINT · SPACE JUMP · C CROUCH · Z PRONE · LMB FIRE · RMB AIM · R RELOAD · G GLOO · H MEDKIT · F INTERACT · 1–4 WEAPONS</p></div></div>
+<div id="plane-hud" class="plane-hud hidden"><div class="plane-status"><span class="live-dot"></span><b id="phase-label">SPAWN ISLAND</b><strong id="phase-countdown">10</strong></div><button id="eject-button" class="primary hidden">EJECT / JUMP</button><button id="parachute-button" class="primary hidden">DEPLOY PARACHUTE</button></div>
+<div id="game-hud" class="hidden">
+<div class="hud-top-left"><canvas id="minimap" width="180" height="180"></canvas><div class="zone-timer" id="zone-timer">SAFE ZONE · STABLE</div></div>
+<div class="hud-top-right"><div class="stat-row"><div class="stat"><small>ALIVE</small><b id="alive-count">30</b></div><div class="stat"><small>KILLS</small><b id="kill-count">0</b></div><div class="stat"><small>RANK</small><b id="rank-count">#30</b></div></div><div id="kill-feed"></div></div>
+<div id="crosshair"><i></i><i></i><i></i><i></i></div><div id="sniper-scope" class="hidden"><div class="scope-cross"></div><span>8× OPTIC</span></div><div id="zone-vignette"></div>
+<div id="medkit-bar" class="hidden"><div class="med-ring"><span id="medkit-percent">0%</span></div><small>USING MEDKIT</small></div>
+<div class="hud-bottom"><div class="vitals"><div class="vital-line"><span>HP</span><b id="hp-value">200 / 200</b></div><div class="bar hp"><i id="hp-bar"></i></div><div class="vital-line"><span>EP</span><b id="ep-value">100 / 100</b></div><div class="bar ep"><i id="ep-bar"></i></div></div><div class="weapon-slots"><button class="weapon-slot selected" data-weapon="0"><b>1</b><span>AR</span><small id="ammo-0">30/90</small></button><button class="weapon-slot" data-weapon="1"><b>2</b><span>SNIPER</span><small id="ammo-1">8/24</small></button><button class="weapon-slot" data-weapon="2"><b>3</b><span>SMG</span><small id="ammo-2">32/96</small></button><button class="weapon-slot" data-weapon="3"><b>4</b><span>PAN</span><small>MELEE</small></button></div></div>
+<div id="mobile-controls"><div id="joystick-zone"><div id="joystick-base"><div id="joystick-knob"></div></div><button id="left-fire" class="touch-fire">FIRE</button></div><div id="look-zone"></div><div id="touch-actions"><button data-action="fire" class="touch-fire">FIRE</button><button data-action="ads">8× AIM</button><button data-action="jump">JUMP</button><button data-action="crouch">CROUCH</button><button data-action="prone">PRONE</button><button data-action="reload">RELOAD</button><button data-action="gloo">GLOO</button><button data-action="medkit">MED</button><button data-action="interact">VEH / LOOT</button><button data-action="weapon">SWAP</button></div></div>
 </div>
-<div class="mobile" id="mobile"><div class="touchLeft"><div class="joystick" id="joystick"><div class="stickRing"></div><div class="stickKnob" id="stickKnob"></div></div><button class="moveAction" id="sprintBtn">SPRINT</button></div><div class="touchRight"><button class="moveAction" id="crouchBtn">CROUCH</button><button class="fire" id="mobileFire">FIRE</button></div></div>
-<div id="rotateNotice">ROTATE YOUR DEVICE TO LANDSCAPE<span>MAYUU GAMES is designed for landscape gameplay. If auto-rotation is locked, enable screen rotation and turn your device sideways.</span></div>
-<div class="start" id="start"><div class="startcard"><h1>MAYUU <span>GAMES</span></h1><p>CHOOSE YOUR WORLD<br>Enter the Battle Royale arena, race seven rivals, or explore a vast motorcycle wilderness.</p><button class="btn" id="startBtn" type="button" onclick="window.__mayuuStartBattle && window.__mayuuStartBattle(); return false;">ENTER BATTLE</button><nav class="mode-picker"><a href="./last-stand.html">🎖 FULL BATTLE ROYALE</a><a href="./racing.html">🏁 SPORTS CAR RACING</a><a href="./open-world.html">🏍 OPEN WORLD RIDE</a></nav><p class="hint desktopHint">WASD move · Mouse aim · 1/2/3 weapons · E loot · G gloo · R reload · Q aim</p><p class="hint">Mobile: joystick to move · drag the arena to look · AIM / LOOT / GLOO / FIRE controls.</p><p class="hint">Original prototype — not affiliated with Garena Free Fire.</p></div></div>
+<div id="end-screen" class="screen hidden"><div class="end-card"><div class="eyebrow">MATCH COMPLETE</div><h1 id="end-title">BOOYAH!</h1><p id="end-subtitle">WINNER WINNER · LAST OPERATOR STANDING</p><div class="summary-grid"><div><small>RANK</small><b id="summary-rank">#1 / 30</b></div><div><small>KILLS</small><b id="summary-kills">0</b></div><div><small>DAMAGE</small><b id="summary-damage">0</b></div><div><small>SURVIVAL</small><b id="summary-time">00:00</b></div></div><button id="play-again" class="primary">PLAY AGAIN ↻</button></div></div>
 <script>
-/* Independent battle-start bridge: remains available even if the game module loads late. */
-document.addEventListener('contextmenu', function(event){ event.preventDefault(); });
-document.addEventListener('copy', function(event){ event.preventDefault(); });
-document.addEventListener('cut', function(event){ event.preventDefault(); });
-document.addEventListener('dragstart', function(event){ event.preventDefault(); });
-window.__mayuuBattleRequested = false;
-window.__mayuuGameBooted = false;
-window.addEventListener('error', function(e){ if(e.target && e.target.tagName==='SCRIPT'){var d=document.getElementById('bootDiagnostic')||document.createElement('div');d.id='bootDiagnostic';d.textContent='MODULE REQUEST FAILED: '+(e.target.src||'unknown script URL');d.style.cssText='position:fixed;z-index:20000;left:8px;right:8px;bottom:8px;padding:10px;background:#6b1717;color:white;font:12px system-ui;border-radius:8px';if(!d.isConnected)document.body.appendChild(d);return;} var n=document.getElementById('bootDiagnostic')||document.createElement('div'); n.id='bootDiagnostic'; n.textContent='GAME SCRIPT ERROR: '+String(e.message||'unknown').slice(0,120); n.style.cssText='position:fixed;z-index:20000;left:8px;right:8px;bottom:8px;padding:10px;background:#6b1717;color:white;font:12px system-ui;border-radius:8px'; if(!n.isConnected)document.body.appendChild(n); }, true);
-window.addEventListener('unhandledrejection', function(e){ var n=document.getElementById('bootDiagnostic')||document.createElement('div'); n.id='bootDiagnostic'; n.textContent='GAME LOAD ERROR: '+String(e.reason&&e.reason.message||e.reason||'unknown').slice(0,120); n.style.cssText='position:fixed;z-index:20000;left:8px;right:8px;bottom:8px;padding:10px;background:#6b1717;color:white;font:12px system-ui;border-radius:8px'; if(!n.isConnected)document.body.appendChild(n); });
-setTimeout(function(){ if(!window.__mayuuGameBooted){var n=document.getElementById('bootDiagnostic')||document.createElement('div');n.id='bootDiagnostic';n.textContent='3D GAME MODULE DID NOT START — check network/cache and reload';n.style.cssText='position:fixed;z-index:20000;left:8px;right:8px;bottom:8px;padding:10px;background:#6b1717;color:white;font:12px system-ui;border-radius:8px';if(!n.isConnected)document.body.appendChild(n);}},7000);
-window.__mayuuStartBattle = function () {
-  window.__mayuuBattleRequested = true;
-  var screen = document.getElementById('start');
-  if (screen) {
-    screen.setAttribute('aria-hidden', 'true');
-    screen.classList.add('start-hidden');
-  }
-  window.dispatchEvent(new Event('mayuu-start-battle'));
-  if (typeof window.startMayuuBattle === 'function') window.startMayuuBattle();
-};
-document.addEventListener('click', function (event) {
-  var target = event.target;
-  if (target && target.closest && target.closest('#startBtn')) {
-    event.preventDefault();
-    window.__mayuuStartBattle();
-  }
-}, true);
-document.addEventListener('pointerup', function (event) {
-  var target = event.target;
-  if (target && target.closest && target.closest('#startBtn')) {
-    event.preventDefault();
-    window.__mayuuStartBattle();
-  }
-}, true);
+window.addEventListener('contextmenu',function(e){e.preventDefault()});
+window.addEventListener('load',function(){if(window.MayuuGame)window.MayuuGame.boot()});
 </script>
-<script type="module" src="./src/main.ts"></script></body></html>
+</body></html>

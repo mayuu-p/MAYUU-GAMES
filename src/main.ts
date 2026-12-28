@@ -60,17 +60,40 @@ document.addEventListener('pointerdown',()=>{initGameAudio();gameAudio?.resume()
 document.addEventListener('keydown',()=>{initGameAudio();gameAudio?.resume().catch(()=>{})},{once:true,capture:true});
 const sun=new THREE.DirectionalLight(0xffd9ad,2.35);sun.position.set(-35,70,25);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;sun.shadow.camera.near=1;sun.shadow.camera.far=190;sun.shadow.bias=-.00025;sun.shadow.normalBias=.035;scene.add(sun);
 const mat=(c,r=.9)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+function terrainNoise(x:number,z:number){
+ const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz,smooth=(v:number)=>v*v*(3-2*v);
+ const hash=(a:number,b:number)=>{const n=Math.sin(a*127.1+b*311.7)*43758.5453;return n-Math.floor(n)};
+ const a=hash(ix,iz),b=hash(ix+1,iz),d=hash(ix,iz+1),e=hash(ix+1,iz+1),u=smooth(fx),v=smooth(fz);
+ return THREE.MathUtils.lerp(THREE.MathUtils.lerp(a,b,u),THREE.MathUtils.lerp(d,e,u),v)*2-1;
+}
 function terrainHeightAt(x:number,z:number){
  const settlement=Math.hypot(x,z);
  if(settlement<62||Math.abs(x)<8||Math.abs(x+43)<5||Math.abs(x-43)<5)return 0;
  const fade=THREE.MathUtils.smoothstep(settlement,58,82);
- return (1.35*Math.sin(x*.042)*Math.cos(z*.038)+.62*Math.sin((x+z)*.075))*fade;
+ return (terrainNoise(x*.012,z*.012)*9+terrainNoise(x*.045+31,z*.045-17)*2.8+1.35*Math.sin(x*.042)*Math.cos(z*.038)+.62*Math.sin((x+z)*.075))*fade;
 }
 const groundGeometry=new THREE.PlaneGeometry(300,300,120,120);
 const groundPositions=groundGeometry.attributes.position;
 for(let i=0;i<groundPositions.count;i++)groundPositions.setZ(i,terrainHeightAt(groundPositions.getX(i),-groundPositions.getY(i)));
 groundGeometry.computeVertexNormals();
-const ground=new THREE.Mesh(groundGeometry,mat(0x526d4b));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;scene.add(ground);
+const ground=new THREE.Mesh(groundGeometry,new THREE.MeshStandardMaterial({color:0x526d4b,roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.12;ground.receiveShadow=true;scene.add(ground);
+// Deterministic 96m terrain tiles stream around the player beyond the original island.
+const terrainChunkSize=96,terrainChunks=new Map<string,THREE.Group>();
+function createTerrainChunk(cx:number,cz:number){
+ const group=new THREE.Group();group.name=`terrain-${cx}-${cz}`;group.position.set(cx*terrainChunkSize,0,cz*terrainChunkSize);
+ const geo=new THREE.PlaneGeometry(terrainChunkSize,terrainChunkSize,32,32),pos=geo.attributes.position;
+ for(let i=0;i<pos.count;i++){const wx=group.position.x+pos.getX(i),wz=group.position.z-pos.getY(i);pos.setZ(i,terrainHeightAt(wx,wz))}geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x53694b,roughness:1}));mesh.rotation.x=-Math.PI/2;mesh.receiveShadow=true;group.add(mesh);
+ const seed=(a:number,b:number)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
+ const trunkGeo=new THREE.CylinderGeometry(.16,.25,2.1,6),crownGeo=new THREE.ConeGeometry(1.25,3.2,7),trunkMat=new THREE.MeshStandardMaterial({color:0x59432c}),crownMat=new THREE.MeshStandardMaterial({color:0x31563a});
+ for(let i=0;i<14;i++){const lx=(seed(cx*31+i,cz*17+i)-.5)*86,lz=(seed(cx*13+i+8,cz*29+i)-.5)*86,wx=group.position.x+lx,wz=group.position.z+lz;if(Math.hypot(wx,wz)<165)continue;const tree=new THREE.Group();tree.position.set(lx,terrainHeightAt(wx,wz),lz);const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.y=1.05;trunk.castShadow=true;tree.add(trunk);const crown=new THREE.Mesh(crownGeo,crownMat);crown.position.y=3.05;crown.castShadow=true;tree.add(crown);group.add(tree)}
+ return group;
+}
+function updateInfiniteTerrainChunks(){
+ const pcx=Math.floor(player.position.x/terrainChunkSize),pcz=Math.floor(player.position.z/terrainChunkSize),keep=new Set<string>();
+ for(let dz=-2;dz<=2;dz++)for(let dx=-2;dx<=2;dx++){const cx=pcx+dx,cz=pcz+dz,x0=cx*terrainChunkSize-48,x1=cx*terrainChunkSize+48,z0=cz*terrainChunkSize-48,z1=cz*terrainChunkSize+48;if(x0<150&&x1>-150&&z0<150&&z1>-150)continue;const key=`${cx}:${cz}`;keep.add(key);if(!terrainChunks.has(key)){const tile=createTerrainChunk(cx,cz);terrainChunks.set(key,tile);scene.add(tile)}}
+ for(const [key,tile] of terrainChunks){if(!keep.has(key)){scene.remove(tile);tile.traverse(o=>{if(o.isMesh){o.geometry.dispose();if(Array.isArray(o.material))o.material.forEach(m=>m.dispose());else o.material.dispose()}});terrainChunks.delete(key)}}
+}
 const grid=new THREE.GridHelper(300,60,0x6c8860,0x607c55);grid.position.y=-.1;grid.material.transparent=true;grid.material.opacity=.15;scene.add(grid);
 const obstacles=[];function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);scene.add(m);obstacles.push(new THREE.Box3().setFromObject(m));return m}
 for(let i=0;i<22;i++){let x=(Math.random()-.5)*150,z=(Math.random()-.5)*150;if(Math.hypot(x,z)<18)continue;let w=4+Math.random()*7,h=2+Math.random()*5,d=4+Math.random()*7;box(x,h/2,z,w,h,d,[0x78847e,0x8a806d,0x65777b][i%3]);}
@@ -184,6 +207,8 @@ for(let i=0;i<95;i++){
 }
 const pondMaterial=new THREE.MeshPhysicalMaterial({color:0x397f91,roughness:.12,metalness:.28,transparent:true,opacity:.9,clearcoat:1,clearcoatRoughness:.08});const pond=new THREE.Mesh(new THREE.CircleGeometry(10,48),pondMaterial);
 pond.rotation.x=-Math.PI/2;pond.position.set(69,-.055,-65);pond.receiveShadow=true;detailGroup.add(pond);
+const pondUniforms={uTime:{value:0}};
+pondMaterial.onBeforeCompile=(shader)=>{shader.uniforms.uTime=pondUniforms.uTime;shader.vertexShader='uniform float uTime;\\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\n transformed.z += sin(position.x*2.1 + uTime*1.7)*0.035 + cos(position.y*2.7-uTime*1.2)*0.025;');};
 const shore=new THREE.Mesh(new THREE.RingGeometry(10,11.5,48),mat(0x8a866c));shore.rotation.x=-Math.PI/2;shore.position.set(69,-.045,-65);detailGroup.add(shore);
 
 // Partition static compound scenery into spatial cells. Cells are culled as a unit
@@ -388,6 +413,7 @@ function updateCamera(dt=1){
 }
 let nearbyObstacles:THREE.Box3[]=obstacles;let obstacleRefreshAt=0;const moveVelocity=new THREE.Vector3();let streamRefreshAt=0;
 function updateWorldStreaming(now:number){
+ updateInfiniteTerrainChunks();
  if(now<streamRefreshAt)return;
  streamRefreshAt=now+250;
  const nearSq=95*95,farSq=155*155;

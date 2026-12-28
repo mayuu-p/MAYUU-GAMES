@@ -1,0 +1,13 @@
+{
+  "id": "./portal.html",
+  "name": "MAYUU GAMES — Studio Hub",
+  "short_name": "MAYUU GAMES",
+  "description": "Launch Last Stand, Apex Racing, and Wildlands Ride.",
+  "start_url": "./portal.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#080b12",
+  "theme_color": "#080b12",
+  "categories": ["games", "entertainment"]
+}

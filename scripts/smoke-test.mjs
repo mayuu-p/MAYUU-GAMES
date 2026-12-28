@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const read=(path)=>readFileSync(new URL(path,import.meta.url).pathname,'utf8');
-const html=read('../index.html'),engine=read('../game_engine.js'),audio=read('../world_audio.js'),css=read('../style.css');
+const html=read('../index.html'),battleCss=read('../style.css'),engine=read('../game_engine.js'),audio=read('../world_audio.js'),css=read('../style.css');
 const game=read('../src/main.ts'),vite=read('../vite.config.ts'),controller=read('../controller.html'),controllerLogic=read('../src/controller.ts'),relay=read('../backend/server.js'),dual=read('../src/dual-mobile.ts'),settings=read('../src/settings.ts');
 const battleRoyaleEntry=html.includes('id="start-match"')&&html.includes('src="./game_engine.js"');
 if(battleRoyaleEntry){
@@ -9,7 +9,7 @@ if(battleRoyaleEntry){
  for(const feature of ['boot(){','initThree(){','buildWorld(){','createActor(color,isEnemy){','startMatch(){','eject(){','deployParachute(){','shoot(){','deployGloo(){','updateBots(dt){','updateZone(dt){','drawMap(){','endMatch(win){','loop(){'])assert.ok(engine.includes(feature),'Missing Battle Royale engine method '+feature);
  for(const feature of ['playGunshot(w)','playHeadshot()','playReload()','playGlooWall()','playPlaneEngine(active)','playBooyah()'])assert.ok(audio.includes(feature),'Missing audio feature '+feature);
  assert.ok(html.includes('three.js/r128/three.min.js')&&html.indexOf('world_audio.js')<html.indexOf('game_engine.js'),'Three.js and game scripts must load in order');
- assert.ok(css.includes('#mobile-controls')&&css.includes('#joystick-base')&&css.includes('#look-zone'),'Responsive touch HUD styles are missing');
+ assert.ok(battleCss.includes('#mobile-controls')&&battleCss.includes('#joystick-base')&&battleCss.includes('#look-zone'),'Responsive touch HUD styles are missing');
  assert.ok(engine.includes('window.MayuuGame=Game')&&audio.includes('window.MayuuAudio=AudioKit'),'Global game/audio bridges are missing');
 }else{
  for(const id of ['game','start','startBtn','minimapCanvas','compass','alive','kills','time','hp','healthbar','ammo','joystick','stickKnob','mobileFire','reload','slotRifle','slotPistol','slotMelee','slotMed'])assert.ok(html.includes('id="'+id+'"'),'Missing legacy game UI element #'+id);

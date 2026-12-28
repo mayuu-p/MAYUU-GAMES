@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 const read=(path)=>readFileSync(new URL(path,import.meta.url).pathname,'utf8');
 const html=read('../index.html'),battleCss=read('../style.css'),engine=read('../game_engine.js'),audio=read('../world_audio.js'),css=read('../style.css');
-const game=read('../src/main.ts'),vite=read('../vite.config.ts'),controller=read('../controller.html'),controllerLogic=read('../src/controller.ts'),relay=read('../backend/server.js'),dual=read('../src/dual-mobile.ts'),settings=read('../src/settings.ts');
+const game=read('../src/main.ts'),legacyCss=read('../src/style.css'),vite=read('../vite.config.ts'),controller=read('../controller.html'),controllerLogic=read('../src/controller.ts'),relay=read('../backend/server.js'),dual=read('../src/dual-mobile.ts'),settings=read('../src/settings.ts');
 const battleRoyaleEntry=html.includes('id="start-match"')&&html.includes('src="./game_engine.js"');
 if(battleRoyaleEntry){
  for(const id of ['game','loading-screen','lobby-screen','start-match','plane-hud','eject-button','game-hud','minimap','alive-count','kill-count','kill-feed','crosshair','sniper-scope','medkit-bar','zone-vignette','hp-bar','ep-bar','mobile-controls','joystick-base','look-zone','end-screen','play-again'])assert.ok(html.includes('id="'+id+'"'),'Missing Battle Royale UI element #'+id);
@@ -25,7 +25,7 @@ assert.ok(controllerLogic.includes("bindStick('moveStick'")&&controllerLogic.inc
 assert.ok(controllerLogic.includes("['gloo','gloo']")&&controllerLogic.includes("['vehicle','vehicle']"),'Controller utility actions must be wired');
 assert.ok(game.includes('remoteMove.x')&&game.includes('remoteLook.x'),'Game must consume remote movement and camera axes');
 assert.ok(game.includes('vehicleDpad')&&game.includes('vehicleControls.up')&&game.includes('vehicleControls.left'),'Vehicle arrow controls are missing');
-assert.ok(css.includes('#mobile #mobileFire')&&css.includes('#mobile #jumpBtn')&&css.includes('vehicle-dpad'),'Legacy mobile HUD styles are missing');
+assert.ok(legacyCss.includes('#mobile #mobileFire')&&legacyCss.includes('#mobile #jumpBtn')&&legacyCss.includes('vehicle-dpad'),'Legacy mobile HUD styles are missing');
 assert.ok(controller.includes('id="vehicleDpadRemote"')&&controllerLogic.includes("hold('carUp','vehicleUp')"),'Remote controller vehicle arrows are missing');
 assert.ok(relay.includes('vehicleUp: !!input.vehicleUp')&&relay.includes('vehicleRight: !!input.vehicleRight'),'Realtime relay vehicle arrows are missing');
 assert.ok(!game.includes("id='lookJoystick'")&&relay.includes('moveX: axis(input.moveX)')&&relay.includes('weaponRifle: !!input.weaponRifle')&&relay.includes('sessionExpires'),'Realtime controller validation is missing');

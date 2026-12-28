@@ -9,7 +9,9 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: 'index.html',
-        controller: 'controller.html'
+        controller: 'controller.html',
+        racing: 'racing.html',
+        openWorld: 'open-world.html'
       }
     }
   }

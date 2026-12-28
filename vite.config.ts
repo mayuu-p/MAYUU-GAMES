@@ -11,7 +11,8 @@ export default defineConfig({
         main: 'index.html',
         controller: 'controller.html',
         racing: 'racing.html',
-        openWorld: 'open-world.html'
+        openWorld: 'open-world.html',
+        lastStand: 'last-stand.html'
       }
     }
   }

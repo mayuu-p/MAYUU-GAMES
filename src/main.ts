@@ -213,7 +213,7 @@ for(let i=0;i<95;i++){
 const pondMaterial=new THREE.MeshPhysicalMaterial({color:0x397f91,roughness:.12,metalness:.28,transparent:true,opacity:.9,clearcoat:1,clearcoatRoughness:.08});const pond=new THREE.Mesh(new THREE.CircleGeometry(10,48),pondMaterial);
 pond.rotation.x=-Math.PI/2;pond.position.set(69,-.055,-65);pond.receiveShadow=true;detailGroup.add(pond);
 const pondUniforms={uTime:{value:0}};
-pondMaterial.onBeforeCompile=(shader)=>{shader.uniforms.uTime=pondUniforms.uTime;shader.vertexShader='uniform float uTime;\\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\\n transformed.z += sin(position.x*2.1 + uTime*1.7)*0.035 + cos(position.y*2.7-uTime*1.2)*0.025;');};
+pondMaterial.onBeforeCompile=(shader)=>{shader.uniforms.uTime=pondUniforms.uTime;shader.vertexShader='uniform float uTime;\n'+shader.vertexShader;shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n transformed.z += sin(position.x*2.1 + uTime*1.7)*0.035 + cos(position.y*2.7-uTime*1.2)*0.025;');};
 const shore=new THREE.Mesh(new THREE.RingGeometry(10,11.5,48),mat(0x8a866c));shore.rotation.x=-Math.PI/2;shore.position.set(69,-.045,-65);detailGroup.add(shore);
 
 // Partition static compound scenery into spatial cells. Cells are culled as a unit

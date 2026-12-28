@@ -83,7 +83,7 @@ function createTerrainChunk(cx:number,cz:number){
  const group=new THREE.Group();group.name=`terrain-${cx}-${cz}`;group.position.set(cx*terrainChunkSize,0,cz*terrainChunkSize);
  const geo=new THREE.PlaneGeometry(terrainChunkSize,terrainChunkSize,32,32),pos=geo.attributes.position;
  for(let i=0;i<pos.count;i++){const wx=group.position.x+pos.getX(i),wz=group.position.z-pos.getY(i);pos.setZ(i,terrainHeightAt(wx,wz))}geo.computeVertexNormals();
- const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0x53694b,roughness:1}));mesh.rotation.x=-Math.PI/2;mesh.receiveShadow=true;group.add(mesh);
+ const colors=new Float32Array(pos.count*3),grass=new THREE.Color(0x536d4b),rock=new THREE.Color(0x77786e),snow=new THREE.Color(0xd5dadd);for(let i=0;i<pos.count;i++){const h=pos.getZ(i),blend=THREE.MathUtils.smoothstep(h,7,15),white=THREE.MathUtils.smoothstep(h,16,23),color=grass.clone().lerp(rock,blend).lerp(snow,white);colors[i*3]=color.r;colors[i*3+1]=color.g;colors[i*3+2]=color.b}geo.setAttribute('color',new THREE.BufferAttribute(colors,3));const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,roughness:1}));mesh.rotation.x=-Math.PI/2;mesh.receiveShadow=true;group.add(mesh);
  const seed=(a:number,b:number)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
  const trunkGeo=new THREE.CylinderGeometry(.16,.25,2.1,6),crownGeo=new THREE.ConeGeometry(1.25,3.2,7),trunkMat=new THREE.MeshStandardMaterial({color:0x59432c}),crownMat=new THREE.MeshStandardMaterial({color:0x31563a});
  for(let i=0;i<14;i++){const lx=(seed(cx*31+i,cz*17+i)-.5)*86,lz=(seed(cx*13+i+8,cz*29+i)-.5)*86,wx=group.position.x+lx,wz=group.position.z+lz;if(Math.hypot(wx,wz)<165)continue;const tree=new THREE.Group();tree.position.set(lx,terrainHeightAt(wx,wz),lz);const trunk=new THREE.Mesh(trunkGeo,trunkMat);trunk.position.y=1.05;trunk.castShadow=true;tree.add(trunk);const crown=new THREE.Mesh(crownGeo,crownMat);crown.position.y=3.05;crown.castShadow=true;tree.add(crown);group.add(tree)}
@@ -121,6 +121,11 @@ const mapGroup=new THREE.Group();scene.add(mapGroup);
 const roadMat=new THREE.MeshPhysicalMaterial({color:0x252c30,roughness:.24,metalness:.18,clearcoat:.8,clearcoatRoughness:.16});const concrete=mat(0xaaa99a), roofMat=mat(0x6d5143), trimMat=mat(0x3d484b), glassMat=new THREE.MeshPhysicalMaterial({color:0x6d9aa5,roughness:.12,metalness:.28,transparent:true,opacity:.78,clearcoat:1});
 function road(x,z,w,d){const r=new THREE.Mesh(new THREE.BoxGeometry(w,.035,d),roadMat);r.position.set(x,-.07,z);mapGroup.add(r);const dashMat=mat(0xd7cda5);for(let t=-d/2+3;t<d/2-1;t+=7){const dash=new THREE.Mesh(new THREE.BoxGeometry(.16,.045,2.8),dashMat);dash.position.set(x,.0,z+t);mapGroup.add(dash)}}
 road(0,0,8,190);road(-43,-18,6,90);road(43,22,6,90);
+// Curved mountain route built from a Catmull-Rom spline and draped over the procedural terrain.
+const mountainRoadCurve=new THREE.CatmullRomCurve3([[92,0,110],[126,0,145],[165,0,158],[205,0,190],[250,0,235],[305,0,255],[360,0,300],[430,0,340]].map(([x,y,z])=>new THREE.Vector3(x,terrainHeightAt(x,z)+.08,z)));
+const roadVertices:number[]=[],roadIndices:number[]=[];
+for(let i=0;i<=220;i++){const t=i/220,p=mountainRoadCurve.getPoint(t),tan=mountainRoadCurve.getTangent(t),side=new THREE.Vector3(tan.z,0,-tan.x).normalize();for(const sign of [-1,1]){const x=p.x+side.x*3.4*sign,z=p.z+side.z*3.4*sign;roadVertices.push(x,terrainHeightAt(x,z)+.09,z)}if(i<220){const a=i*2;roadIndices.push(a,a+1,a+2,a+1,a+3,a+2)}}
+const mountainRoadGeo=new THREE.BufferGeometry();mountainRoadGeo.setAttribute('position',new THREE.Float32BufferAttribute(roadVertices,3));mountainRoadGeo.setIndex(roadIndices);mountainRoadGeo.computeVertexNormals();const mountainRoad=new THREE.Mesh(mountainRoadGeo,roadMat);mountainRoad.receiveShadow=true;scene.add(mountainRoad);
 function house(x,z,w=12,d=10,h=5){
  const g=new THREE.Group();g.position.set(x,0,z);mapGroup.add(g);
  // Collision is attached to the actual wall segments below, leaving the doorway opening traversable.

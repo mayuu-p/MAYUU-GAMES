@@ -10,9 +10,9 @@ const ground=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.MeshStand
 const center=new THREE.Vector3(0,0,0),rx=112,rz=72,trackWidth=20;
 const curve=new THREE.CatmullRomCurve3(Array.from({length:32},(_,i)=>{const a=i/32*Math.PI*2;return new THREE.Vector3(Math.cos(a)*rx,0,Math.sin(a)*rz)}),true,'catmullrom',.45);
 function ring(inner:number,outer:number,y:number,material:THREE.Material){const verts:number[]=[],idx:number[]=[];for(let i=0;i<=320;i++){const p=curve.getPoint(i/320),t=curve.getTangent(i/320),n=new THREE.Vector3(-t.z,0,t.x).normalize();for(const r of [-outer,inner])verts.push(p.x+n.x*r,y,p.z+n.z*r);if(i<320){const k=i*2;idx.push(k,k+1,k+2,k+1,k+3,k+2)}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();const m=new THREE.Mesh(g,material);m.receiveShadow=true;scene.add(m);return m}
-const asphalt=new THREE.MeshPhysicalMaterial({color:0x242b32,roughness:.32,metalness:.18,clearcoat:.65,clearcoatRoughness:.22});ring(trackWidth/2,trackWidth/2,0,asphalt);
+const asphalt=new THREE.MeshPhysicalMaterial({color:0x242b32,roughness:.32,metalness:.18,clearcoat:.65,clearcoatRoughness:.22});ring(-trackWidth/2,trackWidth/2,0,asphalt);
 const curbMat=new THREE.MeshStandardMaterial({color:0xf1e8d8,roughness:.75}),redMat=new THREE.MeshStandardMaterial({color:0xd84436,roughness:.7});
-ring(trackWidth/2+1.8,trackWidth/2+2.8,.05,redMat);ring(trackWidth/2+2.8,trackWidth/2+3.8,.06,curbMat);
+ring(-trackWidth/2-2.8,-trackWidth/2-1.8,.05,redMat);ring(trackWidth/2+1.8,trackWidth/2+2.8,.05,redMat);ring(-trackWidth/2-3.8,-trackWidth/2-2.8,.06,curbMat);ring(trackWidth/2+2.8,trackWidth/2+3.8,.06,curbMat);
 const lineMat=new THREE.MeshBasicMaterial({color:0xf3e9c8});for(let i=0;i<100;i++){const p=curve.getPoint(i/100);const d=new THREE.Mesh(new THREE.BoxGeometry(.28,.025,2.1),lineMat);d.position.set(p.x,.04,p.z);d.rotation.y=-Math.atan2(curve.getTangent(i/100).z,curve.getTangent(i/100).x);scene.add(d)}
 // Grandstands and thousands of instanced spectators, plus perimeter trees.
 const standMat=new THREE.MeshStandardMaterial({color:0x303945,roughness:.8}),crowdGeo=new THREE.CapsuleGeometry(.18,.48,3,5),crowdMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.95});

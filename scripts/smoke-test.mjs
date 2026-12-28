@@ -71,4 +71,17 @@ assert.ok(game.includes('function playGameSound') && game.includes('startAmbient
 assert.ok(settings.includes('data-page="audio"') && settings.includes('sfxVolume'), 'Audio settings controls are missing');
 
 
+const racingPage = read('../racing.html');
+const openWorldPage = read('../open-world.html');
+const racing = read('../src/racing.ts');
+const openWorld = read('../src/open-world.ts');
+const modeCss = read('../src/modes.css');
+assert.ok(html.includes('./racing.html') && html.includes('./open-world.html'), 'Main lobby must expose both additional modes');
+assert.ok(racingPage.includes('./src/racing.ts') && racingPage.includes('id="raceMap"'), 'Racing page entry/HUD is missing');
+assert.ok(openWorldPage.includes('./src/open-world.ts') && openWorldPage.includes('id="rideSpeed"'), 'Open-world page entry/HUD is missing');
+assert.ok(racing.includes('new THREE.InstancedMesh') && racing.includes('rivals') && racing.includes('function makeCar'), 'Racing mode needs instanced stadium crowds, rivals and a car model');
+assert.ok(racing.includes('PCFSoftShadowMap') && racing.includes('raceMap') && racing.includes('lap'), 'Racing shadows, minimap and lap tracking are missing');
+assert.ok(openWorld.includes('function terrainTile') && openWorld.includes('updateChunks') && openWorld.includes('function heightAt'), 'Open-world terrain streaming and procedural mountains are missing');
+assert.ok(openWorld.includes('const bike=new THREE.Group()') && openWorld.includes('const rider=new THREE.Group()'), 'Open-world motorcycle and rider are missing');
+assert.ok(modeCss.includes('.mode-controls') && modeCss.includes('.ride-controls'), 'Mobile mode controls are missing');
 console.log('MAYUU GAMES smoke tests passed: UI, gameplay entry points, mobile controls and Pages base path.');
